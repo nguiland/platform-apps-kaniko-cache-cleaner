@@ -1,0 +1,22 @@
+# Version control and editors
+**/.git
+**/.idea
+**/.vscode
+**/*.swp
+**/*.swo
+**/*~
+
+# Build and test artifacts
+bin
+dist
+**/*.exe
+**/*.dll
+**/*.so
+**/*.dylib
+**/*.test
+**/*.out
+
+# Local configuration and operating system files
+**/Dockerfile.cross
+**/go.work
+**/.DS_Store
