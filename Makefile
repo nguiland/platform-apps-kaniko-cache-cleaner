@@ -45,5 +45,5 @@ fmt-check:
 check: fmt-check vet test
 
 clean:
-	rm -f $(BIN_DIR)/$(BINARY)
+	rm -rf $(BIN_DIR)
 	rm -rf $(COVERAGE_DIR)
