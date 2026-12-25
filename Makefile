@@ -1,8 +1,10 @@
 GO ?= go
 BINARY := kaniko-cache-cleaner
 BIN_DIR := bin
+COVERAGE_DIR := coverage
+COVERAGE_FILE := $(COVERAGE_DIR)/coverage.out
 
-.PHONY: all build run test vet fmt fmt-check check clean
+.PHONY: all build run coverage coverage-html coverage-func test vet fmt fmt-check check clean
 
 all: check build
 
@@ -12,6 +14,16 @@ build:
 
 run:
 	$(GO) run .
+
+coverage:
+	mkdir -p $(COVERAGE_DIR)
+	$(GO) test -coverprofile=$(COVERAGE_FILE) ./...
+
+coverage-html: coverage
+	$(GO) tool cover -html=$(COVERAGE_FILE)
+
+coverage-func: coverage
+	$(GO) tool cover -func=$(COVERAGE_FILE)
 
 test:
 	$(GO) test ./...
@@ -34,3 +46,4 @@ check: fmt-check vet test
 
 clean:
 	rm -f $(BIN_DIR)/$(BINARY)
+	rm -rf $(COVERAGE_DIR)
