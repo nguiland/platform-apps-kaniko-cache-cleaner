@@ -18,7 +18,11 @@ func main() {
 }
 
 func run() error {
-	c, scope, err := factory.New(os.Getenv("REGISTRY_BACKEND"))
+	retention, e := retention()
+	if e != nil {
+		return e
+	}
+	c, scope, err := factory.New(os.Getenv("REGISTRY_BACKEND"), retention)
 	if err != nil {
 		return err
 	}

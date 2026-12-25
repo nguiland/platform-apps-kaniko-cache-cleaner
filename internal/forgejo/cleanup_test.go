@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/cleaner"
 )
 
 func TestClean_PaginatedVersionsVary_DeleteOnlyUnchangedExpiredCacheVersions(t *testing.T) {
@@ -66,7 +68,7 @@ func TestClean_PaginatedVersionsVary_DeleteOnlyUnchangedExpiredCacheVersions(t *
 	}))
 	defer server.Close()
 
-	count, err := New(server.URL, "user", "token").Clean(context.Background(), "platform", now)
+	count, err := New(server.URL, "user", "token", cleaner.NewPolicy(30*24*time.Hour)).Clean(context.Background(), "platform", now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -88,7 +90,7 @@ func TestClean_CacheVersionMetadataIsMissing_ReturnError(t *testing.T) {
 	}))
 	defer server.Close()
 
-	_, err := New(server.URL, "user", "token").Clean(context.Background(), "platform", time.Now())
+	_, err := New(server.URL, "user", "token", cleaner.NewPolicy(time.Hour)).Clean(context.Background(), "platform", time.Now())
 	if err == nil || !strings.Contains(err.Error(), "no valid ID or creation time") {
 		t.Fatalf("Expected metadata error, got %v", err)
 	}
@@ -114,7 +116,7 @@ func TestClean_DeleteIsForbidden_ReturnError(t *testing.T) {
 	}))
 	defer server.Close()
 
-	count, err := New(server.URL, "user", "token").Clean(context.Background(), "platform", now)
+	count, err := New(server.URL, "user", "token", cleaner.NewPolicy(time.Hour)).Clean(context.Background(), "platform", now)
 	if count != 0 || err == nil || !strings.Contains(err.Error(), fmt.Sprint(http.StatusForbidden)) {
 		t.Fatalf("Expected deletion error, got count=%d, error=%v", count, err)
 	}

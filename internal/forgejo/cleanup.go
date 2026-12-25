@@ -5,8 +5,6 @@ import (
 	"fmt"
 	"strings"
 	"time"
-
-	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/cleaner"
 )
 
 type packageVersion struct {
@@ -43,13 +41,13 @@ func (c *Cleaner) Clean(ctx context.Context, owner string, now time.Time) (int, 
 }
 
 func (c *Cleaner) cleanVersion(ctx context.Context, owner string, version packageVersion, now time.Time) (bool, error) {
-	if !isContainerCacheVersion(version) {
+	if !c.isContainerCacheVersion(version) {
 		return false, nil
 	}
 	if version.ID <= 0 || version.CreatedAt.IsZero() {
 		return false, fmt.Errorf("Cache version %q:%s has no valid ID or creation time", version.Name, version.Version)
 	}
-	if !cleaner.IsExpired(version.CreatedAt, now) {
+	if !c.policy.IsExpired(version.CreatedAt, now) {
 		return false, nil
 	}
 	return c.deleteIfUnchanged(ctx, owner, version, now)
@@ -64,10 +62,10 @@ func (c *Cleaner) deleteIfUnchanged(ctx context.Context, owner string, version p
 		}
 		return false, fmt.Errorf("Could not inspect cache version %q:%s: %w", version.Name, version.Version, err)
 	}
-	if !isContainerCacheVersion(current) || current.Name != version.Name || current.Version != version.Version || current.ID <= 0 || current.CreatedAt.IsZero() {
+	if !c.isContainerCacheVersion(current) || current.Name != version.Name || current.Version != version.Version || current.ID <= 0 || current.CreatedAt.IsZero() {
 		return false, fmt.Errorf("Forgejo returned an invalid cache version for %q:%s", version.Name, version.Version)
 	}
-	if current.ID != version.ID || !current.CreatedAt.Equal(version.CreatedAt) || !cleaner.IsExpired(current.CreatedAt, now) {
+	if current.ID != version.ID || !current.CreatedAt.Equal(version.CreatedAt) || !c.policy.IsExpired(current.CreatedAt, now) {
 		return false, nil
 	}
 	if err := c.delete(ctx, versionPath); err != nil {
@@ -79,6 +77,6 @@ func (c *Cleaner) deleteIfUnchanged(ctx context.Context, owner string, version p
 	return true, nil
 }
 
-func isContainerCacheVersion(version packageVersion) bool {
-	return version.Type == "container" && cleaner.IsCacheVersion(version.Name, version.Version)
+func (c *Cleaner) isContainerCacheVersion(version packageVersion) bool {
+	return version.Type == "container" && c.policy.IsCacheVersion(version.Name, version.Version)
 }

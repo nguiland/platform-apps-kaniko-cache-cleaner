@@ -21,9 +21,10 @@ func TestIsCacheVersion_NameAndVersionVary_MatchOnlyReservedPattern(t *testing.T
 		{"uppercase tag", "apps/service/kaniko-cache", strings.Repeat("A", 64), false},
 		{"nonhex tag", "apps/service/kaniko-cache", strings.Repeat("g", 64), false},
 	}
+	policy := NewPolicy(time.Hour)
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := IsCacheVersion(tt.packageName, tt.version); got != tt.want {
+			if got := policy.IsCacheVersion(tt.packageName, tt.version); got != tt.want {
 				t.Fatalf("IsCacheVersion(%q, %q) = %t, want %t", tt.packageName, tt.version, got, tt.want)
 			}
 		})
@@ -32,7 +33,9 @@ func TestIsCacheVersion_NameAndVersionVary_MatchOnlyReservedPattern(t *testing.T
 
 func TestIsExpired_CreationTimeIsAtRetentionBoundary_ExpireOnlyOlderVersions(t *testing.T) {
 	now := time.Date(2026, 12, 23, 12, 0, 0, 0, time.UTC)
-	cutoff := now.Add(-30 * 24 * time.Hour)
+	retention := 30 * 24 * time.Hour
+	cutoff := now.Add(-retention)
+	policy := NewPolicy(retention)
 	for _, tt := range []struct {
 		name      string
 		createdAt time.Time
@@ -43,7 +46,7 @@ func TestIsExpired_CreationTimeIsAtRetentionBoundary_ExpireOnlyOlderVersions(t *
 		{"newer", cutoff.Add(time.Nanosecond), false},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := IsExpired(tt.createdAt, now); got != tt.want {
+			if got := policy.IsExpired(tt.createdAt, now); got != tt.want {
 				t.Fatalf("IsExpired(%s, %s) = %t, want %t", tt.createdAt, now, got, tt.want)
 			}
 		})

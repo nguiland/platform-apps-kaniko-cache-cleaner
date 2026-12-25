@@ -7,6 +7,9 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/cleaner"
 )
 
 func TestListAll_NextLinkIsPresent_FetchAllPagesWithAuthentication(t *testing.T) {
@@ -28,7 +31,7 @@ func TestListAll_NextLinkIsPresent_FetchAllPagesWithAuthentication(t *testing.T)
 	}))
 	defer server.Close()
 
-	items, err := listAll[packageVersion](context.Background(), New(server.URL, "user", "token"), "/packages/platform?limit=50")
+	items, err := listAll[packageVersion](context.Background(), New(server.URL, "user", "token", cleaner.NewPolicy(time.Hour)), "/packages/platform?limit=50")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -44,7 +47,7 @@ func TestListAll_NextLinkDoesNotAdvance_ReturnError(t *testing.T) {
 	}))
 	defer server.Close()
 
-	_, err := listAll[packageVersion](context.Background(), New(server.URL, "user", "token"), "/packages/platform")
+	_, err := listAll[packageVersion](context.Background(), New(server.URL, "user", "token", cleaner.NewPolicy(time.Hour)), "/packages/platform")
 	if err == nil || !strings.Contains(err.Error(), "after page 1") {
 		t.Fatalf("Expected pagination error, got %v", err)
 	}
@@ -57,7 +60,7 @@ func TestListAll_NextLinkHasInvalidPage_ReturnError(t *testing.T) {
 	}))
 	defer server.Close()
 
-	_, err := listAll[packageVersion](context.Background(), New(server.URL, "user", "token"), "/packages/platform")
+	_, err := listAll[packageVersion](context.Background(), New(server.URL, "user", "token", cleaner.NewPolicy(time.Hour)), "/packages/platform")
 	if err == nil || !strings.Contains(err.Error(), "Next-page link") {
 		t.Fatalf("Expected invalid next-page error, got %v", err)
 	}

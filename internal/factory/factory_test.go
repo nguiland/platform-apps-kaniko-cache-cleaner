@@ -3,6 +3,7 @@ package factory
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/forgejo"
 )
@@ -15,7 +16,7 @@ func TestNew_BackendIsDefaultOrForgejo_SelectForgejo(t *testing.T) {
 
 	for _, backend := range []string{"", "forgejo"} {
 		t.Run("backend="+backend, func(t *testing.T) {
-			c, scope, err := New(backend)
+			c, scope, err := New(backend, time.Hour)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -27,7 +28,7 @@ func TestNew_BackendIsDefaultOrForgejo_SelectForgejo(t *testing.T) {
 }
 
 func TestNew_BackendIsUnsupported_ReturnError(t *testing.T) {
-	_, _, err := New("unsupported")
+	_, _, err := New("unsupported", time.Hour)
 	if err == nil || !strings.Contains(err.Error(), `Unsupported registry backend "unsupported"`) {
 		t.Fatalf("Expected unsupported backend error, got %v", err)
 	}

@@ -5,9 +5,11 @@ import (
 	"net/url"
 	"os"
 	"strings"
+
+	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/cleaner"
 )
 
-func NewFromEnv() (*Cleaner, string, error) {
+func NewFromEnv(policy cleaner.Policy) (*Cleaner, string, error) {
 	baseURL := os.Getenv("FORGEJO_URL")
 	owner := os.Getenv("FORGEJO_OWNER")
 	username := os.Getenv("FORGEJO_USERNAME")
@@ -20,5 +22,5 @@ func NewFromEnv() (*Cleaner, string, error) {
 	if strings.TrimSpace(owner) == "" || strings.TrimSpace(username) == "" || strings.TrimSpace(password) == "" {
 		return nil, "", fmt.Errorf("FORGEJO_OWNER, FORGEJO_USERNAME, and FORGEJO_PASSWORD are required")
 	}
-	return New(baseURL, username, password), owner, nil
+	return New(baseURL, username, password, policy), owner, nil
 }
