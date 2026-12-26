@@ -10,7 +10,7 @@ import (
 )
 
 func TestNewConfig_RetentionIsInvalid_ReturnError(t *testing.T) {
-	t.Setenv(envVarKanikoCacheRetention, "x")
+	t.Setenv(EnvVarKanikoCacheRetention, "x")
 
 	_, err := New()
 
@@ -22,8 +22,8 @@ func TestNewConfig_RetentionIsInvalid_ReturnError(t *testing.T) {
 func TestNewConfig_RetentionIsValid_ReturnConfig(t *testing.T) {
 	registryBackend := "forgejo"
 
-	t.Setenv(envVarRegistryBackend, registryBackend)
-	t.Setenv(envVarKanikoCacheRetention, strconv.Itoa(minRetentionDays))
+	t.Setenv(EnvVarRegistryBackend, registryBackend)
+	t.Setenv(EnvVarKanikoCacheRetention, strconv.Itoa(MinRetentionDays))
 
 	got, err := New()
 
@@ -33,7 +33,7 @@ func TestNewConfig_RetentionIsValid_ReturnConfig(t *testing.T) {
 
 	want := Config{
 		RegistryBackend: registryBackend,
-		Retention:       minRetentionDays * 24 * time.Hour,
+		Retention:       MinRetentionDays * 24 * time.Hour,
 	}
 
 	if got != want {
@@ -43,14 +43,14 @@ func TestNewConfig_RetentionIsValid_ReturnConfig(t *testing.T) {
 }
 
 func TestRetention_EnvironmentVariableIsEmpty_ReturnDefaultDuration(t *testing.T) {
-	t.Setenv(envVarKanikoCacheRetention, stringutils.Empty)
+	t.Setenv(EnvVarKanikoCacheRetention, stringutils.Empty)
 
 	got, err := retention()
 	if err != nil {
 		t.Fatalf("retention() returned unexpected error: %q", err)
 	}
 
-	want := defaultRetentionDays * 24 * time.Hour
+	want := DefaultRetentionDays * 24 * time.Hour
 
 	if got != want {
 		t.Errorf("retention() = %q, want %q", got, want)
@@ -60,7 +60,7 @@ func TestRetention_EnvironmentVariableIsEmpty_ReturnDefaultDuration(t *testing.T
 func TestRetention_EnvironmentVariableIsValid_ReturnDuration(t *testing.T) {
 	days := 2
 
-	t.Setenv(envVarKanikoCacheRetention, strconv.Itoa(days))
+	t.Setenv(EnvVarKanikoCacheRetention, strconv.Itoa(days))
 
 	got, err := retention()
 	if err != nil {
@@ -75,15 +75,15 @@ func TestRetention_EnvironmentVariableIsValid_ReturnDuration(t *testing.T) {
 }
 
 func TestRetention_EnvironmentVariableIsInvalid_ReturnError(t *testing.T) {
-	t.Setenv(envVarKanikoCacheRetention, "x")
+	t.Setenv(EnvVarKanikoCacheRetention, "x")
 
 	_, err := retention()
 	if err == nil {
 		t.Fatalf("retention() did not return an error, want error")
 	}
 
-	if !strings.Contains(err.Error(), envVarKanikoCacheRetention) {
+	if !strings.Contains(err.Error(), EnvVarKanikoCacheRetention) {
 		t.Errorf("retention() error = %q, want error containing %q",
-			err, envVarKanikoCacheRetention)
+			err, EnvVarKanikoCacheRetention)
 	}
 }

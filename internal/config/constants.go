@@ -1,12 +1,12 @@
 package config
 
 const (
-	defaultRetentionDays = 30
-	minRetentionDays     = 1
-	maxRetentionDays     = 365
+	DefaultRetentionDays = 30
+	MinRetentionDays     = 1
+	MaxRetentionDays     = 365
 )
 
 const (
-	envVarKanikoCacheRetention = "KANIKO_CACHE_RETENTION"
-	envVarRegistryBackend      = "REGISTRY_BACKEND"
+	EnvVarKanikoCacheRetention = "KANIKO_CACHE_RETENTION"
+	EnvVarRegistryBackend      = "REGISTRY_BACKEND"
 )

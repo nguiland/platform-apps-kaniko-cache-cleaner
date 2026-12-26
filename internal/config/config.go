@@ -20,23 +20,23 @@ func New() (Config, error) {
 		return Config{}, err
 	}
 	return Config{
-		RegistryBackend: os.Getenv(envVarRegistryBackend),
+		RegistryBackend: os.Getenv(EnvVarRegistryBackend),
 		Retention:       retention,
 	}, nil
 }
 
 func retention() (time.Duration, error) {
-	days := defaultRetentionDays
+	days := DefaultRetentionDays
 
-	cacheRetention := os.Getenv(envVarKanikoCacheRetention)
+	cacheRetention := os.Getenv(EnvVarKanikoCacheRetention)
 	if stringutils.IsNotBlank(cacheRetention) {
 		parsedDays, err := strconvutils.ParseNumberInClosedInterval(
 			cacheRetention,
-			minRetentionDays,
-			maxRetentionDays,
+			MinRetentionDays,
+			MaxRetentionDays,
 		)
 		if err != nil {
-			return 0, fmt.Errorf("%s is invalid: %w", envVarKanikoCacheRetention, err)
+			return 0, fmt.Errorf("%s is invalid: %w", EnvVarKanikoCacheRetention, err)
 		}
 		days = parsedDays
 	}
