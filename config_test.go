@@ -17,7 +17,7 @@ func TestRetention_EnvironmentVariableIsEmpty_ReturnDefaultDuration(t *testing.T
 		t.Fatalf("retention() returned unexpected error: %q", err)
 	}
 
-	want := defaultRetention
+	want := defaultRetentionDays * 24 * time.Hour
 
 	if got != want {
 		t.Errorf("retention() = %q, want %q", got, want)
