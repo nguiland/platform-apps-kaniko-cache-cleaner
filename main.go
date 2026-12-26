@@ -22,11 +22,11 @@ func run() error {
 	if e != nil {
 		return e
 	}
-	c, scope, err := factory.New(os.Getenv("REGISTRY_BACKEND"), retention)
+	c, err := factory.New(os.Getenv("REGISTRY_BACKEND"), retention)
 	if err != nil {
 		return err
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
-	return command.Run(ctx, c, scope, time.Now(), os.Stdout)
+	return command.Run(ctx, c, time.Now(), os.Stdout)
 }

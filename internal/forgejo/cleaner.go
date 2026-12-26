@@ -3,7 +3,6 @@ package forgejo
 import (
 	"net/http"
 	"strings"
-	"time"
 
 	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/cleaner"
 )
@@ -12,18 +11,20 @@ type Cleaner struct {
 	baseURL  string
 	username string
 	password string
+	owner    string
 	http     *http.Client
 	policy   cleaner.Policy
 }
 
 var _ cleaner.Cleaner = (*Cleaner)(nil)
 
-func New(baseURL, username, password string, policy cleaner.Policy) *Cleaner {
+func New(policy cleaner.Policy, cfg Config) *Cleaner {
 	return &Cleaner{
-		baseURL:  strings.TrimRight(baseURL, "/") + "/api/v1",
-		username: username,
-		password: password,
-		http:     &http.Client{Timeout: 20 * time.Second},
+		baseURL:  strings.TrimRight(cfg.baseURL, "/") + "/api/v1",
+		username: cfg.username,
+		password: cfg.password,
+		owner:    cfg.owner,
+		http:     &http.Client{Timeout: cfg.requestTimeout},
 		policy:   policy,
 	}
 }

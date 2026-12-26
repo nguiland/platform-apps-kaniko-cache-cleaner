@@ -8,10 +8,14 @@ import (
 	"time"
 )
 
-type cleanFunc func(context.Context, string, time.Time) (int, error)
+type cleanFunc func(context.Context, time.Time) (int, error)
 
-func (f cleanFunc) Clean(ctx context.Context, scope string, now time.Time) (int, error) {
-	return f(ctx, scope, now)
+func (f cleanFunc) Clean(ctx context.Context, now time.Time) (int, error) {
+	return f(ctx, now)
+}
+
+func (f cleanFunc) Scope() string {
+	return "tenant"
 }
 
 type errorWriter struct{ err error }
@@ -23,15 +27,15 @@ func TestRun_CleanupSucceeds_ReportDeletedVersions(t *testing.T) {
 	var output bytes.Buffer
 	ctx := context.Background()
 	calls := 0
-	c := cleanFunc(func(gotCtx context.Context, scope string, got time.Time) (int, error) {
+	c := cleanFunc(func(gotCtx context.Context, got time.Time) (int, error) {
 		calls++
-		if gotCtx != ctx || scope != "tenant" || !got.Equal(now) {
-			t.Errorf("Unexpected cleanup arguments: %v, %q, %v", gotCtx, scope, got)
+		if gotCtx != ctx || !got.Equal(now) {
+			t.Errorf("Unexpected cleanup arguments: %v, %v", gotCtx, got)
 		}
 		return 3, nil
 	})
 
-	err := Run(ctx, c, "tenant", now, &output)
+	err := Run(ctx, c, now, &output)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -43,10 +47,10 @@ func TestRun_CleanupSucceeds_ReportDeletedVersions(t *testing.T) {
 func TestRun_CleanupFails_ReturnError(t *testing.T) {
 	want := errors.New("cleanup failed")
 	var output bytes.Buffer
-	c := cleanFunc(func(context.Context, string, time.Time) (int, error) {
+	c := cleanFunc(func(context.Context, time.Time) (int, error) {
 		return 1, want
 	})
-	err := Run(context.Background(), c, "tenant", time.Now(), &output)
+	err := Run(context.Background(), c, time.Now(), &output)
 	if !errors.Is(err, want) || output.Len() != 0 {
 		t.Fatalf("Expected cleanup error and no output, got %v and %q", err, output.String())
 	}
@@ -54,10 +58,10 @@ func TestRun_CleanupFails_ReturnError(t *testing.T) {
 
 func TestRun_OutputFails_ReturnError(t *testing.T) {
 	want := errors.New("output failed")
-	c := cleanFunc(func(context.Context, string, time.Time) (int, error) {
+	c := cleanFunc(func(context.Context, time.Time) (int, error) {
 		return 0, nil
 	})
-	err := Run(context.Background(), c, "tenant", time.Now(), errorWriter{err: want})
+	err := Run(context.Background(), c, time.Now(), errorWriter{err: want})
 	if !errors.Is(err, want) {
 		t.Fatalf("Expected output error, got %v", err)
 	}
