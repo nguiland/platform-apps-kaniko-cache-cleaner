@@ -31,7 +31,7 @@ func TestIsCacheVersion_NameAndVersionVary_MatchOnlyReservedPattern(t *testing.T
 	}
 }
 
-func TestIsExpired_CreationTimeIsAtRetentionBoundary_ExpireOnlyOlderVersions(t *testing.T) {
+func TestIsExpired_CreationTimeIsGiven_ReturnExpirationStatus(t *testing.T) {
 	now := time.Now().UTC()
 	retention := 30 * 24 * time.Hour
 	cutoff := now.Add(-retention)
