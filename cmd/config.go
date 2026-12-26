@@ -9,14 +9,6 @@ import (
 	"github.com/nguiland/go-libs-commons/stringutils"
 )
 
-const (
-	defaultRetentionDays = 30
-	minRetentionDays     = 1
-	maxRetentionDays     = 365
-)
-
-const envVarKanikoCacheRetention = "KANIKO_CACHE_RETENTION"
-
 func retention() (time.Duration, error) {
 	days := defaultRetentionDays
 

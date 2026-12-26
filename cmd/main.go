@@ -22,7 +22,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	cleaner, err := factory.New(os.Getenv("REGISTRY_BACKEND"), retention)
+	cleaner, err := factory.New(os.Getenv(envVarRegistryBackend), retention)
 	if err != nil {
 		return err
 	}
