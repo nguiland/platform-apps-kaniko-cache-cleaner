@@ -18,15 +18,15 @@ func main() {
 }
 
 func run() error {
-	retention, e := retention()
-	if e != nil {
-		return e
+	retention, err := retention()
+	if err != nil {
+		return err
 	}
-	c, err := factory.New(os.Getenv("REGISTRY_BACKEND"), retention)
+	cleaner, err := factory.New(os.Getenv("REGISTRY_BACKEND"), retention)
 	if err != nil {
 		return err
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
-	return command.Run(ctx, c, time.Now(), os.Stdout)
+	return command.Run(ctx, cleaner, time.Now(), os.Stdout)
 }
