@@ -8,6 +8,7 @@
 
 # Build and test artifacts
 bin
+coverage
 dist
 **/*.exe
 **/*.dll
@@ -15,6 +16,9 @@ dist
 **/*.dylib
 **/*.test
 **/*.out
+
+# Repository configuration and automation
+.github
 
 # Local configuration and operating system files
 **/Dockerfile.cross
