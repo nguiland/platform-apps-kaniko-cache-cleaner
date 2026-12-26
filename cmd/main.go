@@ -18,11 +18,11 @@ func main() {
 }
 
 func run() error {
-	retention, err := retention()
+	config, err := newConfig()
 	if err != nil {
 		return err
 	}
-	cleaner, err := factory.New(os.Getenv(envVarRegistryBackend), retention)
+	cleaner, err := factory.New(config.registryBackend, config.retention)
 	if err != nil {
 		return err
 	}

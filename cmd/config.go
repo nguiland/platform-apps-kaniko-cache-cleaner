@@ -9,6 +9,22 @@ import (
 	"github.com/nguiland/go-libs-commons/stringutils"
 )
 
+type config struct {
+	registryBackend string
+	retention       time.Duration
+}
+
+func newConfig() (config, error) {
+	retention, err := retention()
+	if err != nil {
+		return config{}, err
+	}
+	return config{
+		registryBackend: os.Getenv(envVarRegistryBackend),
+		retention:       retention,
+	}, nil
+}
+
 func retention() (time.Duration, error) {
 	days := defaultRetentionDays
 
