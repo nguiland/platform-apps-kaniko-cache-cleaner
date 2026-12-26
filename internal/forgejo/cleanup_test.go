@@ -14,7 +14,7 @@ import (
 )
 
 func TestClean_PaginatedVersionsVary_DeleteOnlyUnchangedExpiredCacheVersions(t *testing.T) {
-	now := time.Date(2026, 12, 23, 12, 0, 0, 0, time.UTC)
+	now := time.Now().UTC()
 	old := now.Add(-31 * 24 * time.Hour)
 	fresh := now.Add(-29 * 24 * time.Hour)
 	version := func(id int64, name, tag string, created time.Time) packageVersion {
@@ -111,7 +111,7 @@ func TestClean_CacheVersionMetadataIsMissing_ReturnError(t *testing.T) {
 }
 
 func TestClean_DeleteIsForbidden_ReturnError(t *testing.T) {
-	now := time.Date(2026, 12, 23, 12, 0, 0, 0, time.UTC)
+	now := time.Now().UTC()
 	item := packageVersion{
 		ID: 1, Type: "container", Name: "app/kaniko-cache",
 		Version: strings.Repeat("a", 64), CreatedAt: now.Add(-31 * 24 * time.Hour),
