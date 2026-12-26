@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/nguiland/go-libs-commons/stringutils"
 	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/cleaner"
 	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/forgejo"
 )
@@ -11,7 +12,7 @@ import (
 func New(backend string, retention time.Duration) (cleaner.Cleaner, error) {
 	policy := cleaner.NewPolicy(retention)
 	switch backend {
-	case "", "forgejo":
+	case stringutils.Empty, backendForgejo:
 		cfg, err := forgejo.NewConfig()
 		if err != nil {
 			return nil, err

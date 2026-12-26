@@ -5,16 +5,17 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nguiland/go-libs-commons/stringutils"
 	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/forgejo"
 )
 
-func TestNew_BackendIsDefaultOrForgejo_SelectForgejo(t *testing.T) {
+func TestNew_BackendIsEmptyOrForgejo_SelectForgejo(t *testing.T) {
 	t.Setenv("FORGEJO_URL", "https://example.com")
 	t.Setenv("FORGEJO_OWNER", "tenant")
 	t.Setenv("FORGEJO_USERNAME", "bot")
 	t.Setenv("FORGEJO_PASSWORD", "token")
 
-	for _, backend := range []string{"", "forgejo"} {
+	for _, backend := range []string{stringutils.Empty, backendForgejo} {
 		t.Run("backend="+backend, func(t *testing.T) {
 			c, err := New(backend, time.Hour)
 			if err != nil {
