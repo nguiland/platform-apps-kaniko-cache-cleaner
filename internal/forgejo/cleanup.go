@@ -83,5 +83,5 @@ func (c *Cleaner) deleteIfUnchanged(ctx context.Context, owner string, version p
 }
 
 func (c *Cleaner) isContainerCacheVersion(version packageVersion) bool {
-	return version.Type == "container" && c.policy.IsCacheVersion(version.Name, version.Version)
+	return version.Type == versionTypeContainer && c.policy.IsCacheVersion(version.Name, version.Version)
 }

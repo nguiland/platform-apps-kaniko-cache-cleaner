@@ -13,3 +13,5 @@ const (
 	minRequestTimeoutSeconds     uint = 1
 	maxRequestTimeoutSeconds     uint = 60
 )
+
+const versionTypeContainer = "container"

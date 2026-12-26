@@ -18,7 +18,7 @@ func TestClean_PaginatedVersionsVary_DeleteOnlyUnchangedExpiredCacheVersions(t *
 	old := now.Add(-31 * 24 * time.Hour)
 	fresh := now.Add(-29 * 24 * time.Hour)
 	version := func(id int64, name, tag string, created time.Time) packageVersion {
-		return packageVersion{ID: id, Type: "container", Name: name, Version: tag, CreatedAt: created}
+		return packageVersion{ID: id, Type: versionTypeContainer, Name: name, Version: tag, CreatedAt: created}
 	}
 	tag := strings.Repeat("a", 64)
 	refreshedTag := strings.Repeat("b", 64)
@@ -39,7 +39,7 @@ func TestClean_PaginatedVersionsVary_DeleteOnlyUnchangedExpiredCacheVersions(t *
 	var deleted []string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/api/v1/packages/platform" {
-			if r.URL.Query().Get("type") != "container" || r.URL.Query().Get("q") != "kaniko-cache" {
+			if r.URL.Query().Get("type") != versionTypeContainer || r.URL.Query().Get("q") != "kaniko-cache" {
 				t.Errorf("Unexpected list query: %s", r.URL.RawQuery)
 			}
 			w.Header().Set("X-Total-Count", "6")
@@ -92,7 +92,7 @@ func TestClean_CacheVersionMetadataIsMissing_ReturnError(t *testing.T) {
 			return
 		}
 		_ = json.NewEncoder(w).Encode([]packageVersion{{
-			Type: "container", Name: "app/kaniko-cache", Version: strings.Repeat("a", 64),
+			Type: versionTypeContainer, Name: "app/kaniko-cache", Version: strings.Repeat("a", 64),
 		}})
 	}))
 	defer server.Close()
@@ -113,7 +113,7 @@ func TestClean_CacheVersionMetadataIsMissing_ReturnError(t *testing.T) {
 func TestClean_DeleteIsForbidden_ReturnError(t *testing.T) {
 	now := time.Now().UTC()
 	item := packageVersion{
-		ID: 1, Type: "container", Name: "app/kaniko-cache",
+		ID: 1, Type: versionTypeContainer, Name: "app/kaniko-cache",
 		Version: strings.Repeat("a", 64), CreatedAt: now.Add(-31 * 24 * time.Hour),
 	}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
