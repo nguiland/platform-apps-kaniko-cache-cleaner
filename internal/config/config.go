@@ -1,4 +1,4 @@
-package main
+package config
 
 import (
 	"fmt"
@@ -9,19 +9,19 @@ import (
 	"github.com/nguiland/go-libs-commons/stringutils"
 )
 
-type config struct {
-	registryBackend string
-	retention       time.Duration
+type Config struct {
+	RegistryBackend string
+	Retention       time.Duration
 }
 
-func newConfig() (config, error) {
+func New() (Config, error) {
 	retention, err := retention()
 	if err != nil {
-		return config{}, err
+		return Config{}, err
 	}
-	return config{
-		registryBackend: os.Getenv(envVarRegistryBackend),
-		retention:       retention,
+	return Config{
+		RegistryBackend: os.Getenv(envVarRegistryBackend),
+		Retention:       retention,
 	}, nil
 }
 

@@ -2,16 +2,16 @@ package factory
 
 import (
 	"fmt"
-	"time"
 
 	"github.com/nguiland/go-libs-commons/stringutils"
 	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/cleaner"
+	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/config"
 	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/forgejo"
 )
 
-func New(backend string, retention time.Duration) (cleaner.Cleaner, error) {
-	policy := cleaner.NewPolicy(retention)
-	switch backend {
+func New(cfg config.Config) (cleaner.Cleaner, error) {
+	policy := cleaner.NewPolicy(cfg.Retention)
+	switch cfg.RegistryBackend {
 	case stringutils.Empty, backendForgejo:
 		cfg, err := forgejo.NewConfig()
 		if err != nil {
@@ -19,6 +19,6 @@ func New(backend string, retention time.Duration) (cleaner.Cleaner, error) {
 		}
 		return forgejo.New(policy, cfg), nil
 	default:
-		return nil, fmt.Errorf("Unsupported registry backend %q", backend)
+		return nil, fmt.Errorf("Unsupported registry backend %q", cfg.RegistryBackend)
 	}
 }

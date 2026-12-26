@@ -1,4 +1,4 @@
-package main
+package config
 
 import (
 	"strconv"
@@ -12,10 +12,10 @@ import (
 func TestNewConfig_RetentionIsInvalid_ReturnError(t *testing.T) {
 	t.Setenv(envVarKanikoCacheRetention, "x")
 
-	_, err := newConfig()
+	_, err := New()
 
 	if err == nil {
-		t.Fatalf("newConfig() did not return an error, want error")
+		t.Fatalf("NewConfig() did not return an error, want error")
 	}
 }
 
@@ -25,19 +25,19 @@ func TestNewConfig_RetentionIsValid_ReturnConfig(t *testing.T) {
 	t.Setenv(envVarRegistryBackend, registryBackend)
 	t.Setenv(envVarKanikoCacheRetention, strconv.Itoa(minRetentionDays))
 
-	got, err := newConfig()
+	got, err := New()
 
 	if err != nil {
-		t.Fatalf("newConfig() returned unexpected error: %q", err)
+		t.Fatalf("NewConfig() returned unexpected error: %q", err)
 	}
 
-	want := config{
-		registryBackend: registryBackend,
-		retention:       minRetentionDays * 24 * time.Hour,
+	want := Config{
+		RegistryBackend: registryBackend,
+		Retention:       minRetentionDays * 24 * time.Hour,
 	}
 
 	if got != want {
-		t.Errorf("newConfig() = %#v, want %#v", got, want)
+		t.Errorf("NewConfig() = %#v, want %#v", got, want)
 	}
 
 }

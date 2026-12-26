@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/command"
+	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/config"
 	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/factory"
 )
 
@@ -18,11 +19,11 @@ func main() {
 }
 
 func run() error {
-	config, err := newConfig()
+	cfg, err := config.New()
 	if err != nil {
 		return err
 	}
-	cleaner, err := factory.New(config.registryBackend, config.retention)
+	cleaner, err := factory.New(cfg)
 	if err != nil {
 		return err
 	}
