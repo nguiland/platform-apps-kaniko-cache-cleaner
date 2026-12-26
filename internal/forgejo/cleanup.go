@@ -16,7 +16,8 @@ type packageVersion struct {
 }
 
 // Clean removes old Kaniko cache versions owned by one organization.
-func (c *Cleaner) Clean(ctx context.Context, owner string, now time.Time) (int, error) {
+func (c *Cleaner) Clean(ctx context.Context, now time.Time) (int, error) {
+	owner := c.owner
 	if strings.TrimSpace(owner) == "" {
 		return 0, fmt.Errorf("Forgejo package owner must not be empty")
 	}
@@ -38,6 +39,10 @@ func (c *Cleaner) Clean(ctx context.Context, owner string, now time.Time) (int, 
 		}
 	}
 	return deleted, nil
+}
+
+func (c *Cleaner) Scope() string {
+	return c.owner
 }
 
 func (c *Cleaner) cleanVersion(ctx context.Context, owner string, version packageVersion, now time.Time) (bool, error) {

@@ -6,6 +6,7 @@ import (
 	"io"
 	"time"
 
+	"github.com/nguiland/go-libs-commons/stringutils"
 	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/cleaner"
 )
 
@@ -13,14 +14,21 @@ import (
 func Run(
 	ctx context.Context,
 	c cleaner.Cleaner,
-	scope string,
 	now time.Time,
 	output io.Writer,
 ) error {
-	deleted, err := c.Clean(ctx, scope, now)
+	deleted, err := c.Clean(ctx, now)
 	if err != nil {
 		return err
 	}
-	_, err = fmt.Fprintf(output, "Deleted %d expired Kaniko cache versions for %s\n", deleted, scope)
+	scope := c.Scope()
+	_, err = fmt.Fprintf(output, messageFormat(scope), deleted, scope)
 	return err
+}
+
+func messageFormat(scope string) string {
+	if stringutils.IsNotBlank(scope) {
+		return "Deleted %d expired Kaniko cache versions for %s\n"
+	}
+	return "Deleted %d expired Kaniko cache versions\n"
 }

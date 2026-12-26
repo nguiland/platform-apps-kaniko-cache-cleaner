@@ -16,19 +16,19 @@ func TestNew_BackendIsDefaultOrForgejo_SelectForgejo(t *testing.T) {
 
 	for _, backend := range []string{"", "forgejo"} {
 		t.Run("backend="+backend, func(t *testing.T) {
-			c, scope, err := New(backend, time.Hour)
+			c, err := New(backend, time.Hour)
 			if err != nil {
 				t.Fatal(err)
 			}
-			if _, ok := c.(*forgejo.Cleaner); !ok || scope != "tenant" {
-				t.Fatalf("Unexpected cleaner or scope: %T, %q", c, scope)
+			if _, ok := c.(*forgejo.Cleaner); !ok {
+				t.Fatalf("Unexpected cleaner: %T", c)
 			}
 		})
 	}
 }
 
 func TestNew_BackendIsUnsupported_ReturnError(t *testing.T) {
-	_, _, err := New("unsupported", time.Hour)
+	_, err := New("unsupported", time.Hour)
 	if err == nil || !strings.Contains(err.Error(), `Unsupported registry backend "unsupported"`) {
 		t.Fatalf("Expected unsupported backend error, got %v", err)
 	}

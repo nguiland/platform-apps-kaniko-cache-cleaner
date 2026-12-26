@@ -68,7 +68,14 @@ func TestClean_PaginatedVersionsVary_DeleteOnlyUnchangedExpiredCacheVersions(t *
 	}))
 	defer server.Close()
 
-	count, err := New(server.URL, "user", "token", cleaner.NewPolicy(30*24*time.Hour)).Clean(context.Background(), "platform", now)
+	policy := cleaner.NewPolicy(30 * 24 * time.Hour)
+	cfg := Config{
+		baseURL:  server.URL,
+		username: "user",
+		password: "token",
+		owner:    "platform",
+	}
+	count, err := New(policy, cfg).Clean(context.Background(), now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -90,7 +97,14 @@ func TestClean_CacheVersionMetadataIsMissing_ReturnError(t *testing.T) {
 	}))
 	defer server.Close()
 
-	_, err := New(server.URL, "user", "token", cleaner.NewPolicy(time.Hour)).Clean(context.Background(), "platform", time.Now())
+	policy := cleaner.NewPolicy(time.Hour)
+	cfg := Config{
+		baseURL:  server.URL,
+		username: "user",
+		password: "token",
+		owner:    "platform",
+	}
+	_, err := New(policy, cfg).Clean(context.Background(), time.Now())
 	if err == nil || !strings.Contains(err.Error(), "no valid ID or creation time") {
 		t.Fatalf("Expected metadata error, got %v", err)
 	}
@@ -116,7 +130,14 @@ func TestClean_DeleteIsForbidden_ReturnError(t *testing.T) {
 	}))
 	defer server.Close()
 
-	count, err := New(server.URL, "user", "token", cleaner.NewPolicy(time.Hour)).Clean(context.Background(), "platform", now)
+	policy := cleaner.NewPolicy(time.Hour)
+	cfg := Config{
+		baseURL:  server.URL,
+		username: "user",
+		password: "token",
+		owner:    "platform",
+	}
+	count, err := New(policy, cfg).Clean(context.Background(), now)
 	if count != 0 || err == nil || !strings.Contains(err.Error(), fmt.Sprint(http.StatusForbidden)) {
 		t.Fatalf("Expected deletion error, got count=%d, error=%v", count, err)
 	}

@@ -31,7 +31,15 @@ func TestListAll_NextLinkIsPresent_FetchAllPagesWithAuthentication(t *testing.T)
 	}))
 	defer server.Close()
 
-	items, err := listAll[packageVersion](context.Background(), New(server.URL, "user", "token", cleaner.NewPolicy(time.Hour)), "/packages/platform?limit=50")
+	policy := cleaner.NewPolicy(time.Hour)
+	cfg := Config{
+		baseURL:        server.URL,
+		owner:          "platform",
+		username:       "user",
+		password:       "token",
+		requestTimeout: 5 * time.Second,
+	}
+	items, err := listAll[packageVersion](context.Background(), New(policy, cfg), "/packages/platform?limit=50")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -47,7 +55,15 @@ func TestListAll_NextLinkDoesNotAdvance_ReturnError(t *testing.T) {
 	}))
 	defer server.Close()
 
-	_, err := listAll[packageVersion](context.Background(), New(server.URL, "user", "token", cleaner.NewPolicy(time.Hour)), "/packages/platform")
+	policy := cleaner.NewPolicy(time.Hour)
+	cfg := Config{
+		baseURL:        server.URL,
+		owner:          "platform",
+		username:       "user",
+		password:       "token",
+		requestTimeout: 5 * time.Second,
+	}
+	_, err := listAll[packageVersion](context.Background(), New(policy, cfg), "/packages/platform")
 	if err == nil || !strings.Contains(err.Error(), "after page 1") {
 		t.Fatalf("Expected pagination error, got %v", err)
 	}
@@ -60,7 +76,15 @@ func TestListAll_NextLinkHasInvalidPage_ReturnError(t *testing.T) {
 	}))
 	defer server.Close()
 
-	_, err := listAll[packageVersion](context.Background(), New(server.URL, "user", "token", cleaner.NewPolicy(time.Hour)), "/packages/platform")
+	policy := cleaner.NewPolicy(time.Hour)
+	cfg := Config{
+		baseURL:        server.URL,
+		owner:          "platform",
+		username:       "user",
+		password:       "token",
+		requestTimeout: 5 * time.Second,
+	}
+	_, err := listAll[packageVersion](context.Background(), New(policy, cfg), "/packages/platform")
 	if err == nil || !strings.Contains(err.Error(), "Next-page link") {
 		t.Fatalf("Expected invalid next-page error, got %v", err)
 	}
