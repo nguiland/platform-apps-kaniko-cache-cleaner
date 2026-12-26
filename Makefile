@@ -3,6 +3,7 @@ BINARY := kaniko-cache-cleaner
 BIN_DIR := bin
 COVERAGE_DIR := coverage
 COVERAGE_FILE := $(COVERAGE_DIR)/coverage.out
+CMD_PACKAGE := ./cmd
 
 .PHONY: all build run coverage coverage-html coverage-func test vet fmt fmt-check check clean
 
@@ -10,10 +11,10 @@ all: check build
 
 build:
 	mkdir -p $(BIN_DIR)
-	$(GO) build -trimpath -o $(BIN_DIR)/$(BINARY) .
+	$(GO) build -trimpath -o $(BIN_DIR)/$(BINARY) $(CMD_PACKAGE)
 
 run:
-	$(GO) run .
+	$(GO) run $(CMD_PACKAGE)
 
 coverage:
 	mkdir -p $(COVERAGE_DIR)
