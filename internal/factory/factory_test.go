@@ -43,3 +43,16 @@ func TestNew_BackendIsUnsupported_ReturnError(t *testing.T) {
 		t.Fatalf("Expected unsupported backend error, got %v", err)
 	}
 }
+
+func TestNew_ForgejoConfigIsInvalid_ReturnError(t *testing.T) {
+	t.Setenv("FORGEJO_URL", stringutils.Empty)
+
+	cfg := config.Config{
+		RegistryBackend: backendForgejo,
+		Retention:       time.Hour,
+	}
+	_, err := New(cfg)
+	if err == nil {
+		t.Fatalf("New() did not return an error, want error")
+	}
+}
