@@ -4,7 +4,8 @@ ARG TARGETOS
 ARG TARGETARCH
 
 WORKDIR /src
-COPY go.mod ./
+COPY go.mod go.sum ./
+RUN go mod download
 COPY . .
 RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH} \
     go build -trimpath -ldflags="-s -w" -o /kaniko-cache-cleaner ./cmd
