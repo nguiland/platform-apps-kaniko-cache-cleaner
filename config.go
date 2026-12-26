@@ -20,16 +20,18 @@ const envVarKanikoCacheRetention = "KANIKO_CACHE_RETENTION"
 func retention() (time.Duration, error) {
 	cacheRetention := os.Getenv(envVarKanikoCacheRetention)
 
-	var retention time.Duration
 	if stringutils.IsBlank(cacheRetention) {
-		retention = defaultRetention
-	} else {
-		days, err := strconvutils.ParseNumberInClosedInterval(cacheRetention, minRetentionDays, maxRetentionDays)
-		if err != nil {
-			return 0, fmt.Errorf("%s is invalid: %w", envVarKanikoCacheRetention, err)
-		}
-		retention = time.Duration(days) * 24 * time.Hour
+		return defaultRetention, nil
 	}
 
-	return retention, nil
+	days, err := strconvutils.ParseNumberInClosedInterval(
+		cacheRetention,
+		minRetentionDays,
+		maxRetentionDays,
+	)
+	if err != nil {
+		return 0, fmt.Errorf("%s is invalid: %w", envVarKanikoCacheRetention, err)
+	}
+
+	return time.Duration(days) * 24 * time.Hour, nil
 }
