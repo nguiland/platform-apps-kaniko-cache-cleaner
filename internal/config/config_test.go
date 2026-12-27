@@ -20,9 +20,7 @@ func TestNewConfig_RetentionIsInvalid_ReturnError(t *testing.T) {
 }
 
 func TestNewConfig_RetentionIsValid_ReturnConfig(t *testing.T) {
-	registryBackend := "forgejo"
-
-	t.Setenv(EnvVarRegistryBackend, registryBackend)
+	t.Setenv(EnvVarRegistryBackend, BackendForgejo)
 	t.Setenv(EnvVarKanikoCacheRetention, strconv.Itoa(MinRetentionDays))
 
 	got, err := New()
@@ -32,7 +30,7 @@ func TestNewConfig_RetentionIsValid_ReturnConfig(t *testing.T) {
 	}
 
 	want := Config{
-		RegistryBackend: registryBackend,
+		RegistryBackend: BackendForgejo,
 		Retention:       MinRetentionDays * 24 * time.Hour,
 	}
 

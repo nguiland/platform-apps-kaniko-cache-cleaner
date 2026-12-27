@@ -12,7 +12,7 @@ import (
 func New(cfg config.Config) (cleaner.Cleaner, error) {
 	policy := cleaner.NewPolicy(cfg.Retention)
 	switch cfg.RegistryBackend {
-	case stringutils.Empty, backendForgejo:
+	case stringutils.Empty, config.BackendForgejo:
 		cfg, err := forgejo.NewConfig()
 		if err != nil {
 			return nil, err

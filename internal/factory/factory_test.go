@@ -16,7 +16,7 @@ func TestNew_BackendIsEmptyOrForgejo_SelectForgejo(t *testing.T) {
 	t.Setenv(forgejo.EnvVarUsername, "bot")
 	t.Setenv(forgejo.EnvVarPassword, "token")
 
-	for _, backend := range []string{stringutils.Empty, backendForgejo} {
+	for _, backend := range []string{stringutils.Empty, config.BackendForgejo} {
 		cfg := config.Config{
 			RegistryBackend: backend,
 			Retention:       time.Hour,
@@ -48,7 +48,7 @@ func TestNew_ForgejoConfigIsInvalid_ReturnError(t *testing.T) {
 	t.Setenv(forgejo.EnvVarURL, stringutils.Empty)
 
 	cfg := config.Config{
-		RegistryBackend: backendForgejo,
+		RegistryBackend: config.BackendForgejo,
 		Retention:       time.Hour,
 	}
 	_, err := New(cfg)

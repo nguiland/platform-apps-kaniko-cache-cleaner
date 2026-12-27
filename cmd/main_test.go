@@ -213,7 +213,7 @@ func setForgejoEnvironment(t *testing.T, serverURL string) {
 	t.Setenv(forgejo.EnvVarOwner, "tenant")
 	t.Setenv(forgejo.EnvVarUsername, "bot")
 	t.Setenv(forgejo.EnvVarPassword, "token")
-	t.Setenv(config.EnvVarRegistryBackend, "forgejo")
+	t.Setenv(config.EnvVarRegistryBackend, config.BackendForgejo)
 }
 
 func runMain(t *testing.T) (string, string, error) {

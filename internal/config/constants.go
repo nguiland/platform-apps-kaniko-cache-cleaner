@@ -10,3 +10,7 @@ const (
 	EnvVarKanikoCacheRetention = "KANIKO_CACHE_RETENTION"
 	EnvVarRegistryBackend      = "REGISTRY_BACKEND"
 )
+
+const (
+	BackendForgejo = "forgejo"
+)
