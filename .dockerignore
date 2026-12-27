@@ -21,6 +21,9 @@ dist/
 # Repository configuration and automation
 .github/
 
+# Project documentation
+README.md
+
 # Docker files
 Dockerfile
 Dockerfile.cross
