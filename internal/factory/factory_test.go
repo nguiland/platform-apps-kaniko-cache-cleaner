@@ -53,6 +53,6 @@ func TestNew_ForgejoConfigIsInvalid_ReturnError(t *testing.T) {
 	}
 	_, err := New(cfg)
 	if err == nil {
-		t.Fatalf("New() did not return an error, want error")
+		t.Fatalf("New() returned no error, want error")
 	}
 }

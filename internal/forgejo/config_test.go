@@ -96,7 +96,7 @@ func TestNewConfig_EnvironmentVariableIsInvalid_ReturnError(t *testing.T) {
 
 			_, err := NewConfig()
 			if err == nil {
-				t.Fatalf("NewConfig() did not return an error, want error containing %q", tt.wantError)
+				t.Fatalf("NewConfig() returned no error, want error containing %q", tt.wantError)
 			}
 
 			if !strings.Contains(err.Error(), tt.wantError) {
@@ -261,7 +261,7 @@ func TestRequestTimeout_EnvironmentVariableIsInvalid_ReturnError(t *testing.T) {
 
 	_, err := requestTimeout()
 	if err == nil {
-		t.Fatalf("requestTimeout() did not return an error, want error")
+		t.Fatalf("requestTimeout() returned no error, want error")
 	}
 
 	if !strings.Contains(err.Error(), EnvVarRequestTimeoutSeconds) {
