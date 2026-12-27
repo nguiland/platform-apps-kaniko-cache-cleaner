@@ -1,16 +1,15 @@
 # Version control and editors
 .git
-**/.git
-**/.idea
-**/.vscode
+.idea
+.vscode
 **/*.swp
 **/*.swo
 **/*~
 
 # Build and test artifacts
-bin
-coverage
-dist
+bin/
+coverage/
+dist/
 **/*.exe
 **/*.dll
 **/*.so
@@ -19,9 +18,12 @@ dist
 **/*.out
 
 # Repository configuration and automation
-.github
+.github/
+
+# Docker files
+Dockerfile.cross
 
 # Local configuration and operating system files
-**/Dockerfile.cross
-**/go.work
+go.work
+.DS_Store
 **/.DS_Store
