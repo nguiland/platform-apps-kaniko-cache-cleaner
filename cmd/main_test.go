@@ -16,6 +16,7 @@ import (
 	"github.com/nguiland/go-libs-commons/stringutils"
 	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/cleaner"
 	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/config"
+	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/forgejo"
 )
 
 type cleanFunc func(context.Context, time.Time) (int, error)
@@ -208,10 +209,10 @@ func TestMain_RegistryReturnsError_ExitWithError(t *testing.T) {
 func setForgejoEnvironment(t *testing.T, serverURL string) {
 	t.Helper()
 
-	t.Setenv("FORGEJO_URL", serverURL)
-	t.Setenv("FORGEJO_OWNER", "tenant")
-	t.Setenv("FORGEJO_USERNAME", "bot")
-	t.Setenv("FORGEJO_PASSWORD", "token")
+	t.Setenv(forgejo.EnvVarURL, serverURL)
+	t.Setenv(forgejo.EnvVarOwner, "tenant")
+	t.Setenv(forgejo.EnvVarUsername, "bot")
+	t.Setenv(forgejo.EnvVarPassword, "token")
 	t.Setenv(config.EnvVarRegistryBackend, "forgejo")
 }
 

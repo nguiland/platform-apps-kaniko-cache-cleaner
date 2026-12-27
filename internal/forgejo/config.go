@@ -25,25 +25,25 @@ func NewConfig() (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
-	baseURL := strings.TrimSpace(os.Getenv(envVarURL))
+	baseURL := strings.TrimSpace(os.Getenv(EnvVarURL))
 	if stringutils.IsEmpty(baseURL) {
-		return Config{}, fmt.Errorf("%s is required", envVarURL)
+		return Config{}, fmt.Errorf("%s is required", EnvVarURL)
 	}
 	parsed, err := url.Parse(baseURL)
 	if err != nil || !isValidBaseURL(parsed) {
-		return Config{}, fmt.Errorf("%s must be an HTTP(S) origin without credentials", envVarURL)
+		return Config{}, fmt.Errorf("%s must be an HTTP(S) origin without credentials", EnvVarURL)
 	}
-	owner := strings.TrimSpace(os.Getenv(envVarOwner))
+	owner := strings.TrimSpace(os.Getenv(EnvVarOwner))
 	if stringutils.IsEmpty(owner) {
-		return Config{}, fmt.Errorf("%s is required", envVarOwner)
+		return Config{}, fmt.Errorf("%s is required", EnvVarOwner)
 	}
-	username := strings.TrimSpace(os.Getenv(envVarUsername))
+	username := strings.TrimSpace(os.Getenv(EnvVarUsername))
 	if stringutils.IsEmpty(username) {
-		return Config{}, fmt.Errorf("%s is required", envVarUsername)
+		return Config{}, fmt.Errorf("%s is required", EnvVarUsername)
 	}
-	password := os.Getenv(envVarPassword)
+	password := os.Getenv(EnvVarPassword)
 	if stringutils.IsBlank(password) {
-		return Config{}, fmt.Errorf("%s is required", envVarPassword)
+		return Config{}, fmt.Errorf("%s is required", EnvVarPassword)
 	}
 	return Config{
 		baseURL:        baseURL,
@@ -80,19 +80,19 @@ func isValidBaseURL(baseURL *url.URL) bool {
 }
 
 func requestTimeout() (time.Duration, error) {
-	timeout := strings.TrimSpace(os.Getenv(envVarRequestTimeoutSeconds))
+	timeout := strings.TrimSpace(os.Getenv(EnvVarRequestTimeoutSeconds))
 
 	if stringutils.IsEmpty(timeout) {
-		return time.Duration(defaultRequestTimeoutSeconds) * time.Second, nil
+		return time.Duration(DefaultRequestTimeoutSeconds) * time.Second, nil
 	}
 
 	seconds, err := strconvutils.ParseNumberInClosedInterval(
 		timeout,
-		minRequestTimeoutSeconds,
-		maxRequestTimeoutSeconds,
+		MinRequestTimeoutSeconds,
+		MaxRequestTimeoutSeconds,
 	)
 	if err != nil {
-		return 0, fmt.Errorf("%s is invalid: %w", envVarRequestTimeoutSeconds, err)
+		return 0, fmt.Errorf("%s is invalid: %w", EnvVarRequestTimeoutSeconds, err)
 	}
 
 	return time.Duration(seconds) * time.Second, nil

@@ -1,17 +1,17 @@
 package forgejo
 
 const (
-	envVarRequestTimeoutSeconds = "FORGEJO_REQUEST_TIMEOUT_SECONDS"
-	envVarURL                   = "FORGEJO_URL"
-	envVarOwner                 = "FORGEJO_OWNER"
-	envVarUsername              = "FORGEJO_USERNAME"
-	envVarPassword              = "FORGEJO_PASSWORD"
+	EnvVarRequestTimeoutSeconds = "FORGEJO_REQUEST_TIMEOUT_SECONDS"
+	EnvVarURL                   = "FORGEJO_URL"
+	EnvVarOwner                 = "FORGEJO_OWNER"
+	EnvVarUsername              = "FORGEJO_USERNAME"
+	EnvVarPassword              = "FORGEJO_PASSWORD"
 )
 
 const (
-	defaultRequestTimeoutSeconds uint = 20
-	minRequestTimeoutSeconds     uint = 1
-	maxRequestTimeoutSeconds     uint = 60
+	DefaultRequestTimeoutSeconds uint = 20
+	MinRequestTimeoutSeconds     uint = 1
+	MaxRequestTimeoutSeconds     uint = 60
 )
 
 const versionTypeContainer = "container"

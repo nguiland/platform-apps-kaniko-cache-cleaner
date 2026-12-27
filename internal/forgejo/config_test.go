@@ -14,11 +14,11 @@ import (
 func TestNewConfig_EnvironmentVariablesAreValid_ReturnConfig(t *testing.T) {
 	seconds := 5
 
-	t.Setenv(envVarURL, " https://forgejo.example/ ")
-	t.Setenv(envVarOwner, " platform ")
-	t.Setenv(envVarUsername, " cleaner ")
-	t.Setenv(envVarPassword, "  secret  ")
-	t.Setenv(envVarRequestTimeoutSeconds, strconv.Itoa(5))
+	t.Setenv(EnvVarURL, " https://forgejo.example/ ")
+	t.Setenv(EnvVarOwner, " platform ")
+	t.Setenv(EnvVarUsername, " cleaner ")
+	t.Setenv(EnvVarPassword, "  secret  ")
+	t.Setenv(EnvVarRequestTimeoutSeconds, strconv.Itoa(5))
 
 	got, err := NewConfig()
 	if err != nil {
@@ -47,45 +47,45 @@ func TestNewConfig_EnvironmentVariableIsInvalid_ReturnError(t *testing.T) {
 	}{
 		{
 			name:      "URL is empty",
-			key:       envVarURL,
+			key:       EnvVarURL,
 			value:     "",
-			wantError: fmt.Sprintf("%s is required", envVarURL),
+			wantError: fmt.Sprintf("%s is required", EnvVarURL),
 		},
 		{
 			name:      "URL has invalid port syntax",
-			key:       envVarURL,
+			key:       EnvVarURL,
 			value:     "https://forgejo.example:abc",
-			wantError: fmt.Sprintf("%s must be an HTTP(S) origin without credentials", envVarURL),
+			wantError: fmt.Sprintf("%s must be an HTTP(S) origin without credentials", EnvVarURL),
 		},
 		{
 			name:      "URL has an out-of-range port",
-			key:       envVarURL,
+			key:       EnvVarURL,
 			value:     "https://forgejo.example:65536",
-			wantError: fmt.Sprintf("%s must be an HTTP(S) origin without credentials", envVarURL),
+			wantError: fmt.Sprintf("%s must be an HTTP(S) origin without credentials", EnvVarURL),
 		},
 		{
 			name:      "owner is blank",
-			key:       envVarOwner,
+			key:       EnvVarOwner,
 			value:     " \t ",
-			wantError: fmt.Sprintf("%s is required", envVarOwner),
+			wantError: fmt.Sprintf("%s is required", EnvVarOwner),
 		},
 		{
 			name:      "username is empty",
-			key:       envVarUsername,
+			key:       EnvVarUsername,
 			value:     "",
-			wantError: fmt.Sprintf("%s is required", envVarUsername),
+			wantError: fmt.Sprintf("%s is required", EnvVarUsername),
 		},
 		{
 			name:      "password is blank",
-			key:       envVarPassword,
+			key:       EnvVarPassword,
 			value:     " \t ",
-			wantError: fmt.Sprintf("%s is required", envVarPassword),
+			wantError: fmt.Sprintf("%s is required", EnvVarPassword),
 		},
 		{
 			name:      "request timeout is invalid",
-			key:       envVarRequestTimeoutSeconds,
+			key:       EnvVarRequestTimeoutSeconds,
 			value:     "x",
-			wantError: fmt.Sprintf("%s is invalid", envVarRequestTimeoutSeconds),
+			wantError: fmt.Sprintf("%s is invalid", EnvVarRequestTimeoutSeconds),
 		},
 	}
 
@@ -227,14 +227,14 @@ func TestIsValidBaseURL_URLIsInvalid_ReturnFalse(t *testing.T) {
 }
 
 func TestRequestTimeout_EnvironmentVariableIsEmpty_ReturnDefaultDuration(t *testing.T) {
-	t.Setenv(envVarRequestTimeoutSeconds, stringutils.Empty)
+	t.Setenv(EnvVarRequestTimeoutSeconds, stringutils.Empty)
 
 	got, err := requestTimeout()
 	if err != nil {
 		t.Fatalf("requestTimeout() returned unexpected error: %q", err)
 	}
 
-	want := time.Duration(defaultRequestTimeoutSeconds) * time.Second
+	want := time.Duration(DefaultRequestTimeoutSeconds) * time.Second
 
 	if got != want {
 		t.Errorf("requestTimeout() = %q, want %q", got, want)
@@ -242,7 +242,7 @@ func TestRequestTimeout_EnvironmentVariableIsEmpty_ReturnDefaultDuration(t *test
 }
 
 func TestRequestTimeout_EnvironmentVariableIsValid_ReturnDuration(t *testing.T) {
-	t.Setenv(envVarRequestTimeoutSeconds, "10")
+	t.Setenv(EnvVarRequestTimeoutSeconds, "10")
 
 	got, err := requestTimeout()
 	if err != nil {
@@ -257,24 +257,24 @@ func TestRequestTimeout_EnvironmentVariableIsValid_ReturnDuration(t *testing.T) 
 }
 
 func TestRequestTimeout_EnvironmentVariableIsInvalid_ReturnError(t *testing.T) {
-	t.Setenv(envVarRequestTimeoutSeconds, "abc")
+	t.Setenv(EnvVarRequestTimeoutSeconds, "abc")
 
 	_, err := requestTimeout()
 	if err == nil {
 		t.Fatalf("requestTimeout() did not return an error, want error")
 	}
 
-	if !strings.Contains(err.Error(), envVarRequestTimeoutSeconds) {
-		t.Errorf("requestTimeout() error = %q, want error containing %q", err, envVarRequestTimeoutSeconds)
+	if !strings.Contains(err.Error(), EnvVarRequestTimeoutSeconds) {
+		t.Errorf("requestTimeout() error = %q, want error containing %q", err, EnvVarRequestTimeoutSeconds)
 	}
 }
 
 func setValidEnvironment(t *testing.T) {
 	t.Helper()
 
-	t.Setenv(envVarURL, "https://forgejo.example")
-	t.Setenv(envVarOwner, "platform")
-	t.Setenv(envVarUsername, "cleaner")
-	t.Setenv(envVarPassword, "secret")
-	t.Setenv(envVarRequestTimeoutSeconds, "5")
+	t.Setenv(EnvVarURL, "https://forgejo.example")
+	t.Setenv(EnvVarOwner, "platform")
+	t.Setenv(EnvVarUsername, "cleaner")
+	t.Setenv(EnvVarPassword, "secret")
+	t.Setenv(EnvVarRequestTimeoutSeconds, "5")
 }

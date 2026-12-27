@@ -11,10 +11,10 @@ import (
 )
 
 func TestNew_BackendIsEmptyOrForgejo_SelectForgejo(t *testing.T) {
-	t.Setenv("FORGEJO_URL", "https://example.com")
-	t.Setenv("FORGEJO_OWNER", "tenant")
-	t.Setenv("FORGEJO_USERNAME", "bot")
-	t.Setenv("FORGEJO_PASSWORD", "token")
+	t.Setenv(forgejo.EnvVarURL, "https://example.com")
+	t.Setenv(forgejo.EnvVarOwner, "tenant")
+	t.Setenv(forgejo.EnvVarUsername, "bot")
+	t.Setenv(forgejo.EnvVarPassword, "token")
 
 	for _, backend := range []string{stringutils.Empty, backendForgejo} {
 		cfg := config.Config{
@@ -45,7 +45,7 @@ func TestNew_BackendIsUnsupported_ReturnError(t *testing.T) {
 }
 
 func TestNew_ForgejoConfigIsInvalid_ReturnError(t *testing.T) {
-	t.Setenv("FORGEJO_URL", stringutils.Empty)
+	t.Setenv(forgejo.EnvVarURL, stringutils.Empty)
 
 	cfg := config.Config{
 		RegistryBackend: backendForgejo,
