@@ -1,49 +1,240 @@
 package main
 
 import (
+	"bytes"
+	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"os/exec"
-	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
+
+	"github.com/nguiland/go-libs-commons/stringutils"
+	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/cleaner"
+	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/config"
 )
 
-func TestMain_ConfigurationIsValid_QueryConfiguredOwner(t *testing.T) {
+type cleanFunc func(context.Context, time.Time) (int, error)
+
+func (f cleanFunc) Clean(ctx context.Context, now time.Time) (int, error) {
+	return f(ctx, now)
+}
+
+const fakeCleanerScope = "tenant"
+
+func (f cleanFunc) Scope() string {
+	return fakeCleanerScope
+}
+
+var _ cleaner.Cleaner = cleanFunc(nil)
+
+func newFakeCleanerSupplier(
+	f cleanFunc,
+	err error,
+) func(config.Config) (cleaner.Cleaner, error) {
+	return func(config.Config) (cleaner.Cleaner, error) {
+		return f, err
+	}
+}
+
+func TestRun_ConfigSupplierReturnsError_ReturnError(t *testing.T) {
+	err := errors.New("Invalid configuration")
+
+	configSupplier := func() (config.Config, error) {
+		return config.Config{}, err
+	}
+
+	calls := 0
+
+	cleanerSupplier := newFakeCleanerSupplier(
+		func(ctx context.Context, now time.Time) (int, error) {
+			calls++
+			return 0, nil
+		},
+		nil,
+	)
+
+	var stdout bytes.Buffer
+
+	if got := run(configSupplier, cleanerSupplier, &stdout); got != err {
+		t.Errorf("run() error = %q, want %q", got, err)
+	}
+
+	if calls != 0 {
+		t.Errorf("Clean() was called %d times, want 0", calls)
+	}
+}
+
+func TestRun_CleanerSupplierReturnsError_ReturnError(t *testing.T) {
+	cfg := config.Config{
+		RegistryBackend: "fakeRegistryBackend",
+	}
+
+	configSupplier := func() (config.Config, error) {
+		return cfg, nil
+	}
+
+	err := fmt.Errorf("Unsupported registry backend: %q", cfg.RegistryBackend)
+
+	cleanerSupplier := newFakeCleanerSupplier(
+		func(ctx context.Context, now time.Time) (int, error) {
+			return 1, nil
+		},
+		err,
+	)
+
+	var stdout bytes.Buffer
+
+	if got := run(configSupplier, cleanerSupplier, &stdout); got != err {
+		t.Errorf("run() error = %q, want %q", got, err)
+	}
+}
+
+func TestRun_ConfigurationIsValid_RunCleanup(t *testing.T) {
+	cfg := config.Config{}
+
+	configSupplier := func() (config.Config, error) {
+		return cfg, nil
+	}
+
+	calls := 0
+
+	cleanerSupplier := newFakeCleanerSupplier(
+		func(ctx context.Context, now time.Time) (int, error) {
+			calls++
+			return 2, nil
+		},
+		nil,
+	)
+
+	var stdout bytes.Buffer
+
+	err := run(configSupplier, cleanerSupplier, &stdout)
+
+	if err != nil {
+		t.Fatalf("run() returned unexpected error: %q", err)
+	}
+
+	want := fmt.Sprintf("Deleted 2 expired Kaniko cache versions for %s\n", fakeCleanerScope)
+	if got := stdout.String(); got != want {
+		t.Errorf("run() stdout = %q, want %q", got, want)
+	}
+
+	if calls != 1 {
+		t.Errorf("Clean() was called %d times, want 1", calls)
+	}
+}
+
+func TestMain_ConfigurationIsValid_RunCleanup(t *testing.T) {
 	var requests atomic.Int32
+
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		requests.Add(1)
-		if r.URL.Path != "/api/v1/packages/tenant" || r.URL.Query().Get("q") != "kaniko-cache" {
-			t.Errorf("Unexpected request: %s", r.URL.String())
+
+		if r.URL.Path != "/api/v1/packages/tenant" {
+			t.Errorf("Request path = %q, want %q", r.URL.Path, "/api/v1/packages/tenant")
 		}
+
+		if got := r.URL.Query().Get("q"); got != "kaniko-cache" {
+			t.Errorf("Request query parameter q = %q, want %q", got, "kaniko-cache")
+		}
+
 		username, password, ok := r.BasicAuth()
 		if !ok || username != "bot" || password != "token" {
 			t.Error("Missing Forgejo credentials")
 		}
-		fmt.Fprint(w, `[]`)
+
+		fmt.Fprint(w, "[]")
 	}))
 	defer server.Close()
-	t.Setenv("FORGEJO_URL", server.URL)
-	t.Setenv("FORGEJO_OWNER", "tenant")
-	t.Setenv("FORGEJO_USERNAME", "bot")
-	t.Setenv("FORGEJO_PASSWORD", "token")
-	t.Setenv("REGISTRY_BACKEND", "")
 
-	output, err := exec.Command("go", "run", ".").CombinedOutput()
+	setForgejoEnvironment(t, server.URL)
+
+	stdout, stderr, err := runMain(t)
 	if err != nil {
-		t.Fatalf("Expected successful execution, got %v: %s", err, output)
+		t.Fatalf("main() returned error: %q, stderr: %q", err, stderr)
 	}
-	if requests.Load() != 1 || string(output) != "Deleted 0 expired Kaniko cache versions for tenant\n" {
-		t.Fatalf("Unexpected result: requests=%d, output=%q", requests.Load(), output)
+
+	if got := requests.Load(); got != 1 {
+		t.Fatalf("Unexpected request count: got %d, want 1", got)
+	}
+
+	want := "Deleted 0 expired Kaniko cache versions for tenant\n"
+	if stdout != want {
+		t.Fatalf("main() stdout = %q, want %q", stdout, want)
+	}
+
+	if stringutils.IsNotEmpty(stderr) {
+		t.Fatalf("main() stderr = %q, want empty", stderr)
 	}
 }
 
-func TestMain_BackendIsUnsupported_ExitWithError(t *testing.T) {
-	t.Setenv("REGISTRY_BACKEND", "unsupported")
+func TestMain_RegistryReturnsError_ExitWithError(t *testing.T) {
+	var requests atomic.Int32
 
-	output, err := exec.Command("go", "run", ".").CombinedOutput()
-	if err == nil || !strings.Contains(string(output), `Unsupported registry backend "unsupported"`) {
-		t.Fatalf("Expected unsupported backend error, got %v: %s", err, output)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests.Add(1)
+
+		http.Error(w, "internal server error", http.StatusInternalServerError)
+	}))
+	defer server.Close()
+
+	setForgejoEnvironment(t, server.URL)
+
+	stdout, stderr, err := runMain(t)
+
+	exitErr, ok := err.(*exec.ExitError)
+	if !ok || exitErr.ExitCode() != 1 {
+		t.Fatalf("main() exit error = %q, want exit status 1", err)
 	}
+
+	if got := requests.Load(); got != 1 {
+		t.Fatalf("Unexpected request count: got %d, want 1", got)
+	}
+
+	if stringutils.IsNotEmpty(stdout) {
+		t.Fatalf("main() stdout = %q, want empty", stdout)
+	}
+
+	if stringutils.IsEmpty(stderr) {
+		t.Fatal("main() stderr is empty, want error message")
+	}
+}
+
+func setForgejoEnvironment(t *testing.T, serverURL string) {
+	t.Helper()
+
+	t.Setenv("FORGEJO_URL", serverURL)
+	t.Setenv("FORGEJO_OWNER", "tenant")
+	t.Setenv("FORGEJO_USERNAME", "bot")
+	t.Setenv("FORGEJO_PASSWORD", "token")
+	t.Setenv(config.EnvVarRegistryBackend, "forgejo")
+}
+
+func runMain(t *testing.T) (string, string, error) {
+	t.Helper()
+
+	cmd := exec.Command(os.Args[0], "-test.run=^TestMainHelperProcess$")
+	cmd.Env = append(os.Environ(), "GO_WANT_HELPER_PROCESS=1")
+
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout = &stdout
+	cmd.Stderr = &stderr
+
+	err := cmd.Run()
+
+	return stdout.String(), stderr.String(), err
+}
+
+func TestMainHelperProcess(t *testing.T) {
+	if os.Getenv("GO_WANT_HELPER_PROCESS") != "1" {
+		return
+	}
+
+	main()
+	os.Exit(0)
 }
