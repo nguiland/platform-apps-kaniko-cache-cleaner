@@ -8,6 +8,7 @@
 
 # Build and test artifacts
 bin/
+build/
 coverage/
 dist/
 **/*.exe
@@ -21,9 +22,15 @@ dist/
 .github/
 
 # Docker files
+Dockerfile
 Dockerfile.cross
+.dockerignore
 
 # Local configuration and operating system files
 go.work
 .DS_Store
 **/.DS_Store
+**/Thumbs.db
+
+# Go tooling/cache
+vendor/
