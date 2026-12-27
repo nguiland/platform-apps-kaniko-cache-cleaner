@@ -22,7 +22,7 @@ func TestNewConfig_EnvironmentVariablesAreValid_ReturnConfig(t *testing.T) {
 
 	got, err := NewConfig()
 	if err != nil {
-		t.Fatalf("NewConfig() returned unexpected error: %q", err)
+		t.Fatalf("NewConfig() returned unexpected error: %v", err)
 	}
 
 	want := Config{
@@ -96,11 +96,11 @@ func TestNewConfig_EnvironmentVariableIsInvalid_ReturnError(t *testing.T) {
 
 			_, err := NewConfig()
 			if err == nil {
-				t.Fatalf("NewConfig() returned no error, want error containing %q", tt.wantError)
+				t.Fatalf("NewConfig() returned no error, want error containing %s", tt.wantError)
 			}
 
 			if !strings.Contains(err.Error(), tt.wantError) {
-				t.Errorf("NewConfig() error = %q, want error containing %q", err, tt.wantError)
+				t.Errorf("NewConfig() error = %v, want error containing %s", err, tt.wantError)
 			}
 		})
 	}
@@ -147,11 +147,11 @@ func TestIsValidBaseURL_URLIsValid_ReturnTrue(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			parsed, err := url.Parse(tt.value)
 			if err != nil {
-				t.Fatalf("url.Parse(%q) returned unexpected error: %q", tt.value, err)
+				t.Fatalf("url.Parse(%s) returned unexpected error: %v", tt.value, err)
 			}
 
 			if !isValidBaseURL(parsed) {
-				t.Errorf("isValidBaseURL(%q) = false, want true", tt.value)
+				t.Errorf("isValidBaseURL(%s) = false, want true", tt.value)
 			}
 		})
 	}
@@ -216,11 +216,11 @@ func TestIsValidBaseURL_URLIsInvalid_ReturnFalse(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			parsed, err := url.Parse(tt.value)
 			if err != nil {
-				t.Fatalf("url.Parse(%q) returned unexpected error: %q", tt.value, err)
+				t.Fatalf("url.Parse(%s) returned unexpected error: %v", tt.value, err)
 			}
 
 			if isValidBaseURL(parsed) {
-				t.Errorf("isValidBaseURL(%q) = true, want false", tt.value)
+				t.Errorf("isValidBaseURL(%s) = true, want false", tt.value)
 			}
 		})
 	}
@@ -231,13 +231,13 @@ func TestRequestTimeout_EnvironmentVariableIsEmpty_ReturnDefaultDuration(t *test
 
 	got, err := requestTimeout()
 	if err != nil {
-		t.Fatalf("requestTimeout() returned unexpected error: %q", err)
+		t.Fatalf("requestTimeout() returned unexpected error: %v", err)
 	}
 
 	want := time.Duration(DefaultRequestTimeoutSeconds) * time.Second
 
 	if got != want {
-		t.Errorf("requestTimeout() = %q, want %q", got, want)
+		t.Errorf("requestTimeout() = %v, want %v", got, want)
 	}
 }
 
@@ -246,13 +246,13 @@ func TestRequestTimeout_EnvironmentVariableIsValid_ReturnDuration(t *testing.T) 
 
 	got, err := requestTimeout()
 	if err != nil {
-		t.Fatalf("requestTimeout() returned unexpected error: %q", err)
+		t.Fatalf("requestTimeout() returned unexpected error: %v", err)
 	}
 
 	want := 10 * time.Second
 
 	if got != want {
-		t.Errorf("requestTimeout() = %q, want %q", got, want)
+		t.Errorf("requestTimeout() = %v, want %v", got, want)
 	}
 }
 
@@ -265,7 +265,7 @@ func TestRequestTimeout_EnvironmentVariableIsInvalid_ReturnError(t *testing.T) {
 	}
 
 	if !strings.Contains(err.Error(), EnvVarRequestTimeoutSeconds) {
-		t.Errorf("requestTimeout() error = %q, want error containing %q", err, EnvVarRequestTimeoutSeconds)
+		t.Errorf("requestTimeout() error = %v, want error containing %s", err, EnvVarRequestTimeoutSeconds)
 	}
 }
 

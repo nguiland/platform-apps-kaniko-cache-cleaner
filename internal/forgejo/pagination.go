@@ -43,7 +43,7 @@ func listAll[T any](ctx context.Context, c *Cleaner, path string) ([]T, error) {
 		}
 		total, err := strconv.Atoi(totalCount)
 		if err != nil {
-			return nil, fmt.Errorf("registry returned invalid X-Total-Count %q: %w", totalCount, err)
+			return nil, fmt.Errorf("registry returned invalid X-Total-Count %s: %w", totalCount, err)
 		}
 		if len(allItems) >= total {
 			return allItems, nil
@@ -100,7 +100,7 @@ func pageNumberFromLink(link string) (int, error) {
 	}
 	page, err := strconv.Atoi(parsedURL.Query().Get("page"))
 	if err != nil || page < 1 {
-		return 0, fmt.Errorf("next-page link %q has an invalid page number", linkURL)
+		return 0, fmt.Errorf("next-page link %s has an invalid page number", linkURL)
 	}
 	return page, nil
 }

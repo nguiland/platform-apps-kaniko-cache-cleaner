@@ -24,20 +24,20 @@ func TestNew_ConfigAndPolicyAreProvided_ReturnCleaner(t *testing.T) {
 	}
 
 	if got.baseURL != "https://forgejo.example/api/v1" {
-		t.Errorf("New() baseURL = %q, want %q",
+		t.Errorf("New() baseURL = %s, want %s",
 			got.baseURL, "https://forgejo.example/api/v1")
 	}
 
 	if got.owner != cfg.owner {
-		t.Errorf("New() owner = %q, want %q", got.owner, cfg.owner)
+		t.Errorf("New() owner = %s, want %s", got.owner, cfg.owner)
 	}
 
 	if got.username != cfg.username {
-		t.Errorf("New() username = %q, want %q", got.username, cfg.username)
+		t.Errorf("New() username = %s, want %s", got.username, cfg.username)
 	}
 
 	if got.password != cfg.password {
-		t.Errorf("New() password = %q, want %q", got.password, cfg.password)
+		t.Errorf("New() password = %s, want %s", got.password, cfg.password)
 	}
 
 	if got.policy != policy {

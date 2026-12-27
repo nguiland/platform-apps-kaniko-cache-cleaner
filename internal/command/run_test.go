@@ -40,7 +40,7 @@ func TestRun_CleanupSucceeds_ReportDeletedVersions(t *testing.T) {
 		t.Fatal(err)
 	}
 	if calls != 1 || output.String() != "Deleted 3 expired Kaniko cache versions for tenant\n" {
-		t.Fatalf("unexpected cleanup result: calls=%d, output=%q", calls, output.String())
+		t.Fatalf("unexpected cleanup result: calls=%d, output=%s", calls, output.String())
 	}
 }
 
@@ -52,7 +52,7 @@ func TestRun_CleanupFails_ReturnError(t *testing.T) {
 	})
 	err := Run(context.Background(), c, time.Now(), &output)
 	if !errors.Is(err, want) || output.Len() != 0 {
-		t.Fatalf("expected cleanup error and no output, got %v and %q", err, output.String())
+		t.Fatalf("expected cleanup error and no output, got %v and %s", err, output.String())
 	}
 }
 

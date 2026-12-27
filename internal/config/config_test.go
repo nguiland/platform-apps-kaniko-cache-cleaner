@@ -26,7 +26,7 @@ func TestNewConfig_RetentionIsValid_ReturnConfig(t *testing.T) {
 	got, err := New()
 
 	if err != nil {
-		t.Fatalf("NewConfig() returned unexpected error: %q", err)
+		t.Fatalf("NewConfig() returned unexpected error: %v", err)
 	}
 
 	want := Config{
@@ -45,13 +45,13 @@ func TestRetention_EnvironmentVariableIsEmpty_ReturnDefaultDuration(t *testing.T
 
 	got, err := retention()
 	if err != nil {
-		t.Fatalf("retention() returned unexpected error: %q", err)
+		t.Fatalf("retention() returned unexpected error: %v", err)
 	}
 
 	want := DefaultRetentionDays * 24 * time.Hour
 
 	if got != want {
-		t.Errorf("retention() = %q, want %q", got, want)
+		t.Errorf("retention() = %v, want %v", got, want)
 	}
 }
 
@@ -62,13 +62,13 @@ func TestRetention_EnvironmentVariableIsValid_ReturnDuration(t *testing.T) {
 
 	got, err := retention()
 	if err != nil {
-		t.Fatalf("retention() returned unexpected error: %q", err)
+		t.Fatalf("retention() returned unexpected error: %v", err)
 	}
 
 	want := time.Duration(days) * 24 * time.Hour
 
 	if got != want {
-		t.Errorf("retention() = %q, want %q", got, want)
+		t.Errorf("retention() = %v, want %v", got, want)
 	}
 }
 
@@ -81,7 +81,7 @@ func TestRetention_EnvironmentVariableIsInvalid_ReturnError(t *testing.T) {
 	}
 
 	if !strings.Contains(err.Error(), EnvVarKanikoCacheRetention) {
-		t.Errorf("retention() error = %q, want error containing %q",
+		t.Errorf("retention() error = %v, want error containing %s",
 			err, EnvVarKanikoCacheRetention)
 	}
 }

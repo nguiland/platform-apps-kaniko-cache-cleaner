@@ -63,7 +63,7 @@ func TestRun_ConfigSupplierReturnsError_ReturnError(t *testing.T) {
 	var stdout bytes.Buffer
 
 	if got := run(configSupplier, cleanerSupplier, &stdout); got != err {
-		t.Errorf("run() error = %q, want %q", got, err)
+		t.Errorf("run() error = %v, want %v", got, err)
 	}
 
 	if calls != 0 {
@@ -80,7 +80,7 @@ func TestRun_CleanerSupplierReturnsError_ReturnError(t *testing.T) {
 		return cfg, nil
 	}
 
-	err := fmt.Errorf("unsupported registry backend: %q", cfg.RegistryBackend)
+	err := fmt.Errorf("unsupported registry backend: %s", cfg.RegistryBackend)
 
 	cleanerSupplier := newFakeCleanerSupplier(
 		func(ctx context.Context, now time.Time) (int, error) {
@@ -92,7 +92,7 @@ func TestRun_CleanerSupplierReturnsError_ReturnError(t *testing.T) {
 	var stdout bytes.Buffer
 
 	if got := run(configSupplier, cleanerSupplier, &stdout); got != err {
-		t.Errorf("run() error = %q, want %q", got, err)
+		t.Errorf("run() error = %v, want %v", got, err)
 	}
 }
 
@@ -118,12 +118,12 @@ func TestRun_ConfigurationIsValid_RunCleanup(t *testing.T) {
 	err := run(configSupplier, cleanerSupplier, &stdout)
 
 	if err != nil {
-		t.Fatalf("run() returned unexpected error: %q", err)
+		t.Fatalf("run() returned unexpected error: %v", err)
 	}
 
 	want := fmt.Sprintf("Deleted 2 expired Kaniko cache versions for %s\n", fakeCleanerScope)
 	if got := stdout.String(); got != want {
-		t.Errorf("run() stdout = %q, want %q", got, want)
+		t.Errorf("run() stdout = %s, want %s", got, want)
 	}
 
 	if calls != 1 {
@@ -138,11 +138,11 @@ func TestMain_ConfigurationIsValid_RunCleanup(t *testing.T) {
 		requests.Add(1)
 
 		if r.URL.Path != "/api/v1/packages/tenant" {
-			t.Errorf("request path = %q, want %q", r.URL.Path, "/api/v1/packages/tenant")
+			t.Errorf("request path = %s, want %s", r.URL.Path, "/api/v1/packages/tenant")
 		}
 
 		if got := r.URL.Query().Get("q"); got != "kaniko-cache" {
-			t.Errorf("request query parameter q = %q, want %q", got, "kaniko-cache")
+			t.Errorf("request query parameter q = %s, want %s", got, "kaniko-cache")
 		}
 
 		username, password, ok := r.BasicAuth()
@@ -158,7 +158,7 @@ func TestMain_ConfigurationIsValid_RunCleanup(t *testing.T) {
 
 	stdout, stderr, err := runMain(t)
 	if err != nil {
-		t.Fatalf("main() returned error: %q, stderr: %q", err, stderr)
+		t.Fatalf("main() returned error: %v, stderr: %s", err, stderr)
 	}
 
 	if got := requests.Load(); got != 1 {
@@ -167,11 +167,11 @@ func TestMain_ConfigurationIsValid_RunCleanup(t *testing.T) {
 
 	want := "Deleted 0 expired Kaniko cache versions for tenant\n"
 	if stdout != want {
-		t.Fatalf("main() stdout = %q, want %q", stdout, want)
+		t.Fatalf("main() stdout = %s, want %s", stdout, want)
 	}
 
 	if stringutils.IsNotEmpty(stderr) {
-		t.Fatalf("main() stderr = %q, want empty", stderr)
+		t.Fatalf("main() stderr = %s, want empty", stderr)
 	}
 }
 
@@ -191,7 +191,7 @@ func TestMain_RegistryReturnsError_ExitWithError(t *testing.T) {
 
 	exitErr, ok := err.(*exec.ExitError)
 	if !ok || exitErr.ExitCode() != 1 {
-		t.Fatalf("main() exit error = %q, want exit status 1", err)
+		t.Fatalf("main() exit error = %v, want exit status 1", err)
 	}
 
 	if got := requests.Load(); got != 1 {
@@ -199,7 +199,7 @@ func TestMain_RegistryReturnsError_ExitWithError(t *testing.T) {
 	}
 
 	if stringutils.IsNotEmpty(stdout) {
-		t.Fatalf("main() stdout = %q, want empty", stdout)
+		t.Fatalf("main() stdout = %s, want empty", stdout)
 	}
 
 	var logEntry map[string]any
@@ -209,15 +209,15 @@ func TestMain_RegistryReturnsError_ExitWithError(t *testing.T) {
 	}
 
 	if got := logEntry["msg"]; got != errorMessage {
-		t.Errorf("main() log message = %v, want %q", got, errorMessage)
+		t.Errorf("main() log message = %v, want %s", got, errorMessage)
 	}
 
 	if got := logEntry["level"]; got != "ERROR" {
-		t.Errorf("main() log level = %v, want %q", got, "ERROR")
+		t.Errorf("main() log level = %v, want %s", got, "ERROR")
 	}
 
 	if got := logEntry[errorKey]; got == nil {
-		t.Errorf("main() log entry is missing %q", errorKey)
+		t.Errorf("main() log entry is missing %s", errorKey)
 	}
 }
 
