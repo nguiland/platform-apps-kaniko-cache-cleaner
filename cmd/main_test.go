@@ -44,7 +44,7 @@ func newFakeCleanerSupplier(
 }
 
 func TestRun_ConfigSupplierReturnsError_ReturnError(t *testing.T) {
-	err := errors.New("Invalid configuration")
+	err := errors.New("invalid configuration")
 
 	configSupplier := func() (config.Config, error) {
 		return config.Config{}, err
@@ -80,7 +80,7 @@ func TestRun_CleanerSupplierReturnsError_ReturnError(t *testing.T) {
 		return cfg, nil
 	}
 
-	err := fmt.Errorf("Unsupported registry backend: %q", cfg.RegistryBackend)
+	err := fmt.Errorf("unsupported registry backend: %q", cfg.RegistryBackend)
 
 	cleanerSupplier := newFakeCleanerSupplier(
 		func(ctx context.Context, now time.Time) (int, error) {
@@ -138,16 +138,16 @@ func TestMain_ConfigurationIsValid_RunCleanup(t *testing.T) {
 		requests.Add(1)
 
 		if r.URL.Path != "/api/v1/packages/tenant" {
-			t.Errorf("Request path = %q, want %q", r.URL.Path, "/api/v1/packages/tenant")
+			t.Errorf("request path = %q, want %q", r.URL.Path, "/api/v1/packages/tenant")
 		}
 
 		if got := r.URL.Query().Get("q"); got != "kaniko-cache" {
-			t.Errorf("Request query parameter q = %q, want %q", got, "kaniko-cache")
+			t.Errorf("request query parameter q = %q, want %q", got, "kaniko-cache")
 		}
 
 		username, password, ok := r.BasicAuth()
 		if !ok || username != "bot" || password != "token" {
-			t.Error("Missing Forgejo credentials")
+			t.Error("missing Forgejo credentials")
 		}
 
 		fmt.Fprint(w, "[]")
@@ -162,7 +162,7 @@ func TestMain_ConfigurationIsValid_RunCleanup(t *testing.T) {
 	}
 
 	if got := requests.Load(); got != 1 {
-		t.Fatalf("Unexpected request count: got %d, want 1", got)
+		t.Fatalf("unexpected request count: got %d, want 1", got)
 	}
 
 	want := "Deleted 0 expired Kaniko cache versions for tenant\n"
@@ -195,7 +195,7 @@ func TestMain_RegistryReturnsError_ExitWithError(t *testing.T) {
 	}
 
 	if got := requests.Load(); got != 1 {
-		t.Fatalf("Unexpected request count: got %d, want 1", got)
+		t.Fatalf("unexpected request count: got %d, want 1", got)
 	}
 
 	if stringutils.IsNotEmpty(stdout) {

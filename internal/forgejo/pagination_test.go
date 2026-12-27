@@ -16,7 +16,7 @@ func TestListAll_NextLinkIsPresent_FetchAllPagesWithAuthentication(t *testing.T)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		username, password, ok := r.BasicAuth()
 		if !ok || username != "user" || password != "token" {
-			t.Error("Missing Forgejo credentials")
+			t.Error("missing Forgejo credentials")
 		}
 		switch r.URL.Query().Get("page") {
 		case "1":
@@ -25,7 +25,7 @@ func TestListAll_NextLinkIsPresent_FetchAllPagesWithAuthentication(t *testing.T)
 		case "2":
 			fmt.Fprint(w, `[{"name":"second"}]`)
 		default:
-			t.Errorf("Unexpected page: %s", r.URL.RawQuery)
+			t.Errorf("unexpected page: %s", r.URL.RawQuery)
 			http.Error(w, "unexpected page", http.StatusBadRequest)
 		}
 	}))
@@ -44,7 +44,7 @@ func TestListAll_NextLinkIsPresent_FetchAllPagesWithAuthentication(t *testing.T)
 		t.Fatal(err)
 	}
 	if len(items) != 2 || items[0].Name != "first" || items[1].Name != "second" {
-		t.Fatalf("Unexpected items: %+v", items)
+		t.Fatalf("unexpected items: %+v", items)
 	}
 }
 
@@ -65,7 +65,7 @@ func TestListAll_NextLinkDoesNotAdvance_ReturnError(t *testing.T) {
 	}
 	_, err := listAll[packageVersion](context.Background(), New(policy, cfg), "/packages/platform")
 	if err == nil || !strings.Contains(err.Error(), "after page 1") {
-		t.Fatalf("Expected pagination error, got %v", err)
+		t.Fatalf("expected pagination error, got %v", err)
 	}
 }
 
@@ -85,7 +85,7 @@ func TestListAll_NextLinkHasInvalidPage_ReturnError(t *testing.T) {
 		requestTimeout: 5 * time.Second,
 	}
 	_, err := listAll[packageVersion](context.Background(), New(policy, cfg), "/packages/platform")
-	if err == nil || !strings.Contains(err.Error(), "Next-page link") {
-		t.Fatalf("Expected invalid next-page error, got %v", err)
+	if err == nil || !strings.Contains(err.Error(), "next-page link") {
+		t.Fatalf("expected invalid next-page error, got %v", err)
 	}
 }

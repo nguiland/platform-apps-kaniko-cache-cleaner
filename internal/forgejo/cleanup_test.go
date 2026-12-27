@@ -40,7 +40,7 @@ func TestClean_PaginatedVersionsVary_DeleteOnlyUnchangedExpiredCacheVersions(t *
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/api/v1/packages/platform" {
 			if r.URL.Query().Get("type") != versionTypeContainer || r.URL.Query().Get("q") != "kaniko-cache" {
-				t.Errorf("Unexpected list query: %s", r.URL.RawQuery)
+				t.Errorf("unexpected list query: %s", r.URL.RawQuery)
 			}
 			w.Header().Set("X-Total-Count", "6")
 			if err := json.NewEncoder(w).Encode(pages[r.URL.Query().Get("page")]); err != nil {
@@ -49,7 +49,7 @@ func TestClean_PaginatedVersionsVary_DeleteOnlyUnchangedExpiredCacheVersions(t *
 			return
 		}
 		if !strings.Contains(r.URL.EscapedPath(), "apps%2Fservice%2Fkaniko-cache") {
-			t.Errorf("Package name was not escaped: %s", r.URL.EscapedPath())
+			t.Errorf("package name was not escaped: %s", r.URL.EscapedPath())
 		}
 		switch {
 		case r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, "/"+tag):
@@ -62,7 +62,7 @@ func TestClean_PaginatedVersionsVary_DeleteOnlyUnchangedExpiredCacheVersions(t *
 			deleted = append(deleted, r.URL.Path)
 			w.WriteHeader(http.StatusNoContent)
 		default:
-			t.Errorf("Unexpected request: %s %s", r.Method, r.URL.Path)
+			t.Errorf("unexpected request: %s %s", r.Method, r.URL.Path)
 			http.Error(w, "unexpected request", http.StatusInternalServerError)
 		}
 	}))
@@ -80,14 +80,14 @@ func TestClean_PaginatedVersionsVary_DeleteOnlyUnchangedExpiredCacheVersions(t *
 		t.Fatal(err)
 	}
 	if count != 1 || len(deleted) != 1 || !strings.HasSuffix(deleted[0], "/"+tag) {
-		t.Fatalf("Deleted %d versions: %v", count, deleted)
+		t.Fatalf("deleted %d versions: %v", count, deleted)
 	}
 }
 
 func TestClean_CacheVersionMetadataIsMissing_ReturnError(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet || r.URL.Path != "/api/v1/packages/platform" {
-			t.Errorf("Unexpected request: %s %s", r.Method, r.URL.Path)
+			t.Errorf("unexpected request: %s %s", r.Method, r.URL.Path)
 			http.Error(w, "unexpected request", http.StatusInternalServerError)
 			return
 		}
@@ -106,7 +106,7 @@ func TestClean_CacheVersionMetadataIsMissing_ReturnError(t *testing.T) {
 	}
 	_, err := New(policy, cfg).Clean(context.Background(), time.Now())
 	if err == nil || !strings.Contains(err.Error(), "no valid ID or creation time") {
-		t.Fatalf("Expected metadata error, got %v", err)
+		t.Fatalf("expected metadata error, got %v", err)
 	}
 }
 
@@ -139,6 +139,6 @@ func TestClean_DeleteIsForbidden_ReturnError(t *testing.T) {
 	}
 	count, err := New(policy, cfg).Clean(context.Background(), now)
 	if count != 0 || err == nil || !strings.Contains(err.Error(), fmt.Sprint(http.StatusForbidden)) {
-		t.Fatalf("Expected deletion error, got count=%d, error=%v", count, err)
+		t.Fatalf("expected deletion error, got count=%d, error=%v", count, err)
 	}
 }

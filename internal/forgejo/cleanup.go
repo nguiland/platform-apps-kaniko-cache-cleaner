@@ -19,13 +19,13 @@ type packageVersion struct {
 func (c *Cleaner) Clean(ctx context.Context, now time.Time) (int, error) {
 	owner := c.owner
 	if strings.TrimSpace(owner) == "" {
-		return 0, fmt.Errorf("Forgejo package owner must not be empty")
+		return 0, fmt.Errorf("package owner must not be empty")
 	}
 
 	path := fmt.Sprintf("/packages/%s?type=container&q=kaniko-cache&limit=50", escape(owner))
 	versions, err := listAll[packageVersion](ctx, c, path)
 	if err != nil {
-		return 0, fmt.Errorf("Could not list packages for %q: %w", owner, err)
+		return 0, fmt.Errorf("could not list packages for %q: %w", owner, err)
 	}
 
 	deleted := 0
@@ -50,7 +50,7 @@ func (c *Cleaner) cleanVersion(ctx context.Context, owner string, version packag
 		return false, nil
 	}
 	if version.ID <= 0 || version.CreatedAt.IsZero() {
-		return false, fmt.Errorf("Cache version %q:%s has no valid ID or creation time", version.Name, version.Version)
+		return false, fmt.Errorf("cache version %q:%s has no valid ID or creation time", version.Name, version.Version)
 	}
 	if !c.policy.IsExpired(version.CreatedAt, now) {
 		return false, nil
@@ -65,10 +65,10 @@ func (c *Cleaner) deleteIfUnchanged(ctx context.Context, owner string, version p
 		if isStatus(err, 404) {
 			return false, nil
 		}
-		return false, fmt.Errorf("Could not inspect cache version %q:%s: %w", version.Name, version.Version, err)
+		return false, fmt.Errorf("could not inspect cache version %q:%s: %w", version.Name, version.Version, err)
 	}
 	if !c.isContainerCacheVersion(current) || current.Name != version.Name || current.Version != version.Version || current.ID <= 0 || current.CreatedAt.IsZero() {
-		return false, fmt.Errorf("Forgejo returned an invalid cache version for %q:%s", version.Name, version.Version)
+		return false, fmt.Errorf("registry returned an invalid cache version for %q:%s", version.Name, version.Version)
 	}
 	if current.ID != version.ID || !current.CreatedAt.Equal(version.CreatedAt) || !c.policy.IsExpired(current.CreatedAt, now) {
 		return false, nil
@@ -77,7 +77,7 @@ func (c *Cleaner) deleteIfUnchanged(ctx context.Context, owner string, version p
 		if isStatus(err, 404) {
 			return false, nil
 		}
-		return false, fmt.Errorf("Could not delete cache version %q:%s: %w", version.Name, version.Version, err)
+		return false, fmt.Errorf("could not delete cache version %q:%s: %w", version.Name, version.Version, err)
 	}
 	return true, nil
 }

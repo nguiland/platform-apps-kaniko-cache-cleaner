@@ -30,7 +30,7 @@ func TestRun_CleanupSucceeds_ReportDeletedVersions(t *testing.T) {
 	c := cleanFunc(func(gotCtx context.Context, got time.Time) (int, error) {
 		calls++
 		if gotCtx != ctx || !got.Equal(now) {
-			t.Errorf("Unexpected cleanup arguments: %v, %v", gotCtx, got)
+			t.Errorf("unexpected cleanup arguments: %v, %v", gotCtx, got)
 		}
 		return 3, nil
 	})
@@ -40,7 +40,7 @@ func TestRun_CleanupSucceeds_ReportDeletedVersions(t *testing.T) {
 		t.Fatal(err)
 	}
 	if calls != 1 || output.String() != "Deleted 3 expired Kaniko cache versions for tenant\n" {
-		t.Fatalf("Unexpected cleanup result: calls=%d, output=%q", calls, output.String())
+		t.Fatalf("unexpected cleanup result: calls=%d, output=%q", calls, output.String())
 	}
 }
 
@@ -52,7 +52,7 @@ func TestRun_CleanupFails_ReturnError(t *testing.T) {
 	})
 	err := Run(context.Background(), c, time.Now(), &output)
 	if !errors.Is(err, want) || output.Len() != 0 {
-		t.Fatalf("Expected cleanup error and no output, got %v and %q", err, output.String())
+		t.Fatalf("expected cleanup error and no output, got %v and %q", err, output.String())
 	}
 }
 
@@ -63,6 +63,6 @@ func TestRun_OutputFails_ReturnError(t *testing.T) {
 	})
 	err := Run(context.Background(), c, time.Now(), errorWriter{err: want})
 	if !errors.Is(err, want) {
-		t.Fatalf("Expected output error, got %v", err)
+		t.Fatalf("expected output error, got %v", err)
 	}
 }

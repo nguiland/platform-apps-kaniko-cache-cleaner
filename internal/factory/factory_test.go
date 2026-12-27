@@ -27,7 +27,7 @@ func TestNew_BackendIsEmptyOrForgejo_SelectForgejo(t *testing.T) {
 				t.Fatal(err)
 			}
 			if _, ok := c.(*forgejo.Cleaner); !ok {
-				t.Fatalf("Unexpected cleaner: %T", c)
+				t.Fatalf("unexpected cleaner: %T", c)
 			}
 		})
 	}
@@ -39,8 +39,8 @@ func TestNew_BackendIsUnsupported_ReturnError(t *testing.T) {
 		Retention:       time.Hour,
 	}
 	_, err := New(cfg)
-	if err == nil || !strings.Contains(err.Error(), `Unsupported registry backend "unsupported"`) {
-		t.Fatalf("Expected unsupported backend error, got %v", err)
+	if err == nil || !strings.Contains(err.Error(), `unsupported registry backend "unsupported"`) {
+		t.Fatalf("expected unsupported backend error, got %v", err)
 	}
 }
 

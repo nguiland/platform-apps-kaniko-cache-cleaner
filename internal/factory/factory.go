@@ -19,6 +19,6 @@ func New(cfg config.Config) (cleaner.Cleaner, error) {
 		}
 		return forgejo.New(policy, cfg), nil
 	default:
-		return nil, fmt.Errorf("Unsupported registry backend %q", cfg.RegistryBackend)
+		return nil, fmt.Errorf("unsupported registry backend %q", cfg.RegistryBackend)
 	}
 }
