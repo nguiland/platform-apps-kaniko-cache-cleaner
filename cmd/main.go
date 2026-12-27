@@ -22,7 +22,7 @@ func main() {
 
 func run(
 	configSupplier func() (config.Config, error),
-	cleanerSupplier func(cfg config.Config) (cleaner.Cleaner, error),
+	cleanerSupplier func(config.Config) (cleaner.Cleaner, error),
 	stdout io.Writer,
 ) error {
 	cfg, err := configSupplier()
