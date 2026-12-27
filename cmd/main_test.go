@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -201,8 +202,22 @@ func TestMain_RegistryReturnsError_ExitWithError(t *testing.T) {
 		t.Fatalf("main() stdout = %q, want empty", stdout)
 	}
 
-	if stringutils.IsEmpty(stderr) {
-		t.Fatal("main() stderr is empty, want error message")
+	var logEntry map[string]any
+
+	if err := json.Unmarshal([]byte(stderr), &logEntry); err != nil {
+		t.Fatalf("main() stderr is not valid JSON: %v", err)
+	}
+
+	if got := logEntry["msg"]; got != errorMessage {
+		t.Errorf("main() log message = %v, want %q", got, errorMessage)
+	}
+
+	if got := logEntry["level"]; got != "ERROR" {
+		t.Errorf("main() log level = %v, want %q", got, "ERROR")
+	}
+
+	if got := logEntry[errorKey]; got == nil {
+		t.Errorf("main() log entry is missing %q", errorKey)
 	}
 }
 

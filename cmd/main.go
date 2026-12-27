@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"io"
 	"os"
 	"time"
@@ -11,11 +10,14 @@ import (
 	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/command"
 	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/config"
 	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/factory"
+	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/logging"
 )
 
 func main() {
+	logger := logging.New()
+
 	if err := run(config.New, factory.New, os.Stdout); err != nil {
-		fmt.Fprintln(os.Stderr, err)
+		logger.Error(errorMessage, errorKey, err)
 		os.Exit(1)
 	}
 }
