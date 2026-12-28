@@ -4,6 +4,8 @@ BIN_DIR := bin
 COVERAGE_DIR := coverage
 COVERAGE_FILE := $(COVERAGE_DIR)/coverage.out
 CMD_PACKAGE := ./cmd
+PACKAGES ?=
+COVERAGE_PACKAGES = $(if $(PACKAGES),$(PACKAGES),./...)
 
 .PHONY: all build run coverage coverage-html coverage-func test vet fmt fmt-check check clean
 
@@ -18,7 +20,7 @@ run:
 
 coverage:
 	mkdir -p $(COVERAGE_DIR)
-	$(GO) test -coverprofile=$(COVERAGE_FILE) ./...
+	$(GO) test -coverprofile=$(COVERAGE_FILE) $(COVERAGE_PACKAGES)
 
 coverage-html: coverage
 	$(GO) tool cover -html=$(COVERAGE_FILE)
