@@ -7,8 +7,8 @@ const (
 )
 
 const (
-	EnvVarKanikoCacheRetention = "KANIKO_CACHE_RETENTION"
-	EnvVarRegistryBackend      = "REGISTRY_BACKEND"
+	EnvVarKanikoCacheRetentionDays = "KANIKO_CACHE_RETENTION_DAYS"
+	EnvVarRegistryBackend          = "REGISTRY_BACKEND"
 )
 
 const (

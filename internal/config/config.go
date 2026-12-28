@@ -28,15 +28,15 @@ func New() (Config, error) {
 func retention() (time.Duration, error) {
 	days := DefaultRetentionDays
 
-	cacheRetention := os.Getenv(EnvVarKanikoCacheRetention)
-	if stringutils.IsNotBlank(cacheRetention) {
+	retentiondays := os.Getenv(EnvVarKanikoCacheRetentionDays)
+	if stringutils.IsNotBlank(retentiondays) {
 		parsedDays, err := strconvutils.ParseNumberInClosedInterval(
-			cacheRetention,
+			retentiondays,
 			MinRetentionDays,
 			MaxRetentionDays,
 		)
 		if err != nil {
-			return 0, fmt.Errorf("%s is invalid: %w", EnvVarKanikoCacheRetention, err)
+			return 0, fmt.Errorf("%s is invalid: %w", EnvVarKanikoCacheRetentionDays, err)
 		}
 		days = parsedDays
 	}

@@ -10,7 +10,7 @@ import (
 )
 
 func TestNewConfig_RetentionIsInvalid_ReturnError(t *testing.T) {
-	t.Setenv(EnvVarKanikoCacheRetention, "x")
+	t.Setenv(EnvVarKanikoCacheRetentionDays, "x")
 
 	_, err := New()
 
@@ -21,7 +21,7 @@ func TestNewConfig_RetentionIsInvalid_ReturnError(t *testing.T) {
 
 func TestNewConfig_RetentionIsValid_ReturnConfig(t *testing.T) {
 	t.Setenv(EnvVarRegistryBackend, BackendForgejo)
-	t.Setenv(EnvVarKanikoCacheRetention, strconv.Itoa(MinRetentionDays))
+	t.Setenv(EnvVarKanikoCacheRetentionDays, strconv.Itoa(MinRetentionDays))
 
 	got, err := New()
 
@@ -41,7 +41,7 @@ func TestNewConfig_RetentionIsValid_ReturnConfig(t *testing.T) {
 }
 
 func TestRetention_EnvironmentVariableIsEmpty_ReturnDefaultDuration(t *testing.T) {
-	t.Setenv(EnvVarKanikoCacheRetention, stringutils.Empty)
+	t.Setenv(EnvVarKanikoCacheRetentionDays, stringutils.Empty)
 
 	got, err := retention()
 	if err != nil {
@@ -58,7 +58,7 @@ func TestRetention_EnvironmentVariableIsEmpty_ReturnDefaultDuration(t *testing.T
 func TestRetention_EnvironmentVariableIsValid_ReturnDuration(t *testing.T) {
 	days := 2
 
-	t.Setenv(EnvVarKanikoCacheRetention, strconv.Itoa(days))
+	t.Setenv(EnvVarKanikoCacheRetentionDays, strconv.Itoa(days))
 
 	got, err := retention()
 	if err != nil {
@@ -73,15 +73,15 @@ func TestRetention_EnvironmentVariableIsValid_ReturnDuration(t *testing.T) {
 }
 
 func TestRetention_EnvironmentVariableIsInvalid_ReturnError(t *testing.T) {
-	t.Setenv(EnvVarKanikoCacheRetention, "x")
+	t.Setenv(EnvVarKanikoCacheRetentionDays, "x")
 
 	_, err := retention()
 	if err == nil {
 		t.Fatalf("retention() returned no error, want error")
 	}
 
-	if !strings.Contains(err.Error(), EnvVarKanikoCacheRetention) {
+	if !strings.Contains(err.Error(), EnvVarKanikoCacheRetentionDays) {
 		t.Errorf("retention() error = %v, want error containing %s",
-			err, EnvVarKanikoCacheRetention)
+			err, EnvVarKanikoCacheRetentionDays)
 	}
 }
