@@ -67,7 +67,7 @@ func pathForPage(path string, page int) (string, error) {
 }
 
 func nextPageNumber(linkHeader string) (int, bool, error) {
-	for _, link := range strings.Split(linkHeader, ",") {
+	for link := range strings.SplitSeq(linkHeader, ",") {
 		if !linkHasRelation(link, "next") {
 			continue
 		}
