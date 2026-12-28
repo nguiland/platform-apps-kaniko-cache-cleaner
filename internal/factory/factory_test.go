@@ -1,6 +1,7 @@
 package factory
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -39,7 +40,7 @@ func TestNew_BackendIsUnsupported_ReturnError(t *testing.T) {
 		Retention:       time.Hour,
 	}
 	_, err := New(cfg)
-	if err == nil || !strings.Contains(err.Error(), "unsupported registry backend: fakeRegistry") {
+	if err == nil || !strings.Contains(err.Error(), fmt.Sprintf(messageFormatUnsupportedRegistry, cfg.RegistryBackend)) {
 		t.Fatalf("expected unsupported backend error, got %v", err)
 	}
 }
