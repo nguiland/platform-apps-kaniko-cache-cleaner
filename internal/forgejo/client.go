@@ -3,27 +3,11 @@ package forgejo
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"net/http"
-	"net/url"
 	"strings"
 )
-
-type APIError struct {
-	StatusCode int
-	Message    string
-}
-
-func (e *APIError) Error() string {
-	return fmt.Sprintf("registry API returned HTTP %d: %s", e.StatusCode, e.Message)
-}
-
-func isStatus(err error, status int) bool {
-	var apiErr *APIError
-	return errors.As(err, &apiErr) && apiErr.StatusCode == status
-}
 
 func (c *Cleaner) do(ctx context.Context, method, path string, result any) (http.Header, error) {
 	req, err := http.NewRequestWithContext(ctx, method, c.baseURL+path, nil)
@@ -61,5 +45,3 @@ func (c *Cleaner) delete(ctx context.Context, path string) error {
 	_, err := c.do(ctx, http.MethodDelete, path, nil)
 	return err
 }
-
-func escape(value string) string { return url.PathEscape(value) }
