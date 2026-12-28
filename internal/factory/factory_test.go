@@ -35,11 +35,11 @@ func TestNew_BackendIsEmptyOrForgejo_SelectForgejo(t *testing.T) {
 
 func TestNew_BackendIsUnsupported_ReturnError(t *testing.T) {
 	cfg := config.Config{
-		RegistryBackend: "unsupported",
+		RegistryBackend: "fakeRegistry",
 		Retention:       time.Hour,
 	}
 	_, err := New(cfg)
-	if err == nil || !strings.Contains(err.Error(), "unsupported registry backend: unsupported") {
+	if err == nil || !strings.Contains(err.Error(), "unsupported registry backend: fakeRegistry") {
 		t.Fatalf("expected unsupported backend error, got %v", err)
 	}
 }
