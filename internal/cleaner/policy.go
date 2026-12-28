@@ -6,7 +6,10 @@ import (
 	"time"
 )
 
-const cachePath = "/kaniko-cache"
+const (
+	cacheName = "kaniko-cache"
+	cachePath = "/" + cacheName
+)
 
 var cacheVersion = regexp.MustCompile(`^[0-9a-f]{64}$`)
 
@@ -22,8 +25,8 @@ func NewPolicy(retention time.Duration) Policy {
 
 // IsCacheVersion reports whether a package name and version use the reserved cache pattern.
 func (p Policy) IsCacheVersion(name, version string) bool {
-	return len(name) > len(cachePath) &&
-		strings.HasSuffix(name, cachePath) &&
+	return (name == cacheName ||
+		(len(name) > len(cachePath) && strings.HasSuffix(name, cachePath))) &&
 		cacheVersion.MatchString(version)
 }
 

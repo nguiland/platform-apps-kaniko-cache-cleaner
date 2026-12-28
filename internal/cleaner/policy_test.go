@@ -13,7 +13,8 @@ func TestIsCacheVersion_NameAndVersionVary_MatchOnlyReservedPattern(t *testing.T
 		version     string
 		want        bool
 	}{
-		{"valid cache", "apps/service/kaniko-cache", strings.Repeat("a", 64), true},
+		{"valid image cache", "apps/service/kaniko-cache", strings.Repeat("a", 64), true},
+		{"valid owner cache", "kaniko-cache", strings.Repeat("a", 64), true},
 		{"missing image", "/kaniko-cache", strings.Repeat("a", 64), false},
 		{"image package", "apps/service", strings.Repeat("a", 64), false},
 		{"wrong suffix", "apps/service/kaniko-cache-extra", strings.Repeat("a", 64), false},
