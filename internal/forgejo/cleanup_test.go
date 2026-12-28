@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/cleaner"
+	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/config"
 )
 
 func TestClean_PaginatedVersionsVary_DeleteOnlyUnchangedExpiredCacheVersions(t *testing.T) {
@@ -22,33 +23,34 @@ func TestClean_PaginatedVersionsVary_DeleteOnlyUnchangedExpiredCacheVersions(t *
 	}
 	tag := strings.Repeat("a", 64)
 	refreshedTag := strings.Repeat("b", 64)
-	oldCache := version(1, "apps/service/kaniko-cache", tag, old)
-	refreshedCache := version(2, "apps/service/kaniko-cache", refreshedTag, old)
-	nonContainer := version(6, "apps/service/kaniko-cache", strings.Repeat("d", 64), old)
+	cachePath := fmt.Sprintf("apps/service/%s", config.CacheName)
+	oldCache := version(1, cachePath, tag, old)
+	refreshedCache := version(2, cachePath, refreshedTag, old)
+	nonContainer := version(6, cachePath, strings.Repeat("d", 64), old)
 	nonContainer.Type = "maven"
 	pages := map[string][]packageVersion{
 		"1": {
 			oldCache,
 			version(3, "apps/service", tag, old),
-			version(4, "apps/service/kaniko-cache", "latest", old),
-			version(5, "apps/service/kaniko-cache", strings.Repeat("c", 64), fresh),
+			version(4, cachePath, "latest", old),
+			version(5, cachePath, strings.Repeat("c", 64), fresh),
 			nonContainer,
 		},
 		"2": {refreshedCache},
 	}
 	var deleted []string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/api/v1/packages/platform" {
-			if r.URL.Query().Get("type") != versionTypeContainer || r.URL.Query().Get("q") != "kaniko-cache" {
+		if r.URL.Path == packagesPath(fakeOwner) {
+			if r.URL.Query().Get("type") != versionTypeContainer || r.URL.Query().Get(queryParameterQ) != config.CacheName {
 				t.Errorf("unexpected list query: %s", r.URL.RawQuery)
 			}
-			w.Header().Set("X-Total-Count", "6")
-			if err := json.NewEncoder(w).Encode(pages[r.URL.Query().Get("page")]); err != nil {
+			w.Header().Set(headerNameXTotalCount, "6")
+			if err := json.NewEncoder(w).Encode(pages[r.URL.Query().Get(queryParameterPage)]); err != nil {
 				t.Error(err)
 			}
 			return
 		}
-		if !strings.Contains(r.URL.EscapedPath(), "apps%2Fservice%2Fkaniko-cache") {
+		if !strings.Contains(r.URL.EscapedPath(), "apps%2Fservice%2F"+config.CacheName) {
 			t.Errorf("package name was not escaped: %s", r.URL.EscapedPath())
 		}
 		switch {
@@ -69,12 +71,7 @@ func TestClean_PaginatedVersionsVary_DeleteOnlyUnchangedExpiredCacheVersions(t *
 	defer server.Close()
 
 	policy := cleaner.NewPolicy(30 * 24 * time.Hour)
-	cfg := Config{
-		baseURL:  server.URL,
-		username: "user",
-		password: "token",
-		owner:    "platform",
-	}
+	cfg := newFakeConfig(t, server.URL)
 	count, err := New(policy, cfg).Clean(context.Background(), now)
 	if err != nil {
 		t.Fatal(err)
@@ -86,24 +83,19 @@ func TestClean_PaginatedVersionsVary_DeleteOnlyUnchangedExpiredCacheVersions(t *
 
 func TestClean_CacheVersionMetadataIsMissing_ReturnError(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet || r.URL.Path != "/api/v1/packages/platform" {
+		if r.Method != http.MethodGet || r.URL.Path != packagesPath(fakeOwner) {
 			t.Errorf("unexpected request: %s %s", r.Method, r.URL.Path)
 			http.Error(w, "unexpected request", http.StatusInternalServerError)
 			return
 		}
 		_ = json.NewEncoder(w).Encode([]packageVersion{{
-			Type: versionTypeContainer, Name: "app/kaniko-cache", Version: strings.Repeat("a", 64),
+			Type: versionTypeContainer, Name: fmt.Sprintf("app/%s", config.CacheName), Version: strings.Repeat("a", 64),
 		}})
 	}))
 	defer server.Close()
 
 	policy := cleaner.NewPolicy(time.Hour)
-	cfg := Config{
-		baseURL:  server.URL,
-		username: "user",
-		password: "token",
-		owner:    "platform",
-	}
+	cfg := newFakeConfig(t, server.URL)
 	_, err := New(policy, cfg).Clean(context.Background(), time.Now())
 	if err == nil || !strings.Contains(err.Error(), "no valid ID or creation time") {
 		t.Fatalf("expected metadata error, got %v", err)
@@ -113,12 +105,12 @@ func TestClean_CacheVersionMetadataIsMissing_ReturnError(t *testing.T) {
 func TestClean_DeleteIsForbidden_ReturnError(t *testing.T) {
 	now := time.Now().UTC()
 	item := packageVersion{
-		ID: 1, Type: versionTypeContainer, Name: "app/kaniko-cache",
+		ID: 1, Type: versionTypeContainer, Name: fmt.Sprintf("app/%s", config.CacheName),
 		Version: strings.Repeat("a", 64), CreatedAt: now.Add(-31 * 24 * time.Hour),
 	}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
-		case r.Method == http.MethodGet && r.URL.Path == "/api/v1/packages/platform":
+		case r.Method == http.MethodGet && r.URL.Path == packagesPath(fakeOwner):
 			_ = json.NewEncoder(w).Encode([]packageVersion{item})
 		case r.Method == http.MethodGet:
 			_ = json.NewEncoder(w).Encode(item)
@@ -131,12 +123,7 @@ func TestClean_DeleteIsForbidden_ReturnError(t *testing.T) {
 	defer server.Close()
 
 	policy := cleaner.NewPolicy(time.Hour)
-	cfg := Config{
-		baseURL:  server.URL,
-		username: "user",
-		password: "token",
-		owner:    "platform",
-	}
+	cfg := newFakeConfig(t, server.URL)
 	count, err := New(policy, cfg).Clean(context.Background(), now)
 	if count != 0 || err == nil || !strings.Contains(err.Error(), fmt.Sprint(http.StatusForbidden)) {
 		t.Fatalf("expected deletion error, got count=%d, error=%v", count, err)

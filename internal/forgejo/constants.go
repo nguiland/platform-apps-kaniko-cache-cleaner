@@ -14,4 +14,38 @@ const (
 	MaxRequestTimeoutSeconds     uint = 60
 )
 
+const (
+	linkRelationNext = "next"
+)
+
+const (
+	messageFormatInvalidNextPageLinkPageNumber = "next-page link %s has an invalid page number"
+)
+
+const (
+	queryParameterLimit = "limit"
+	queryParameterPage  = "page"
+	queryParameterQ     = "q"
+	queryParameterType  = "type"
+)
+
+const (
+	headerNameLink        = "Link"
+	headerNameXTotalCount = "X-Total-Count"
+)
+
+const (
+	linkParameterRelation = "rel"
+)
+
+const (
+	pageSize = 50
+)
+
 const versionTypeContainer = "container"
+
+const apiBasePath = "/api/v1"
+
+const (
+	pathSegmentPackages = "packages"
+)

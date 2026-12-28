@@ -21,8 +21,7 @@ func (c *Cleaner) Clean(ctx context.Context, now time.Time) (int, error) {
 	if strings.TrimSpace(owner) == "" {
 		return 0, fmt.Errorf("package owner must not be empty")
 	}
-
-	path := fmt.Sprintf("/packages/%s?type=container&q=kaniko-cache&limit=50", escape(owner))
+	path := containerPackagesPath(owner)
 	versions, err := listAll[packageVersion](ctx, c, path)
 	if err != nil {
 		return 0, fmt.Errorf("could not list packages for %s: %w", owner, err)
@@ -59,7 +58,8 @@ func (c *Cleaner) cleanVersion(ctx context.Context, owner string, version packag
 }
 
 func (c *Cleaner) deleteIfUnchanged(ctx context.Context, owner string, version packageVersion, now time.Time) (bool, error) {
-	versionPath := fmt.Sprintf("/packages/%s/container/%s/%s", escape(owner), escape(version.Name), escape(version.Version))
+	packagesPath := packagesPath(owner)
+	versionPath := fmt.Sprintf("%s/%s/%s/%s", packagesPath, versionTypeContainer, escape(version.Name), escape(version.Version))
 	var current packageVersion
 	if err := c.get(ctx, versionPath, &current); err != nil {
 		if isStatus(err, 404) {

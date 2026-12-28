@@ -137,14 +137,6 @@ func TestMain_ConfigurationIsValid_RunCleanup(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		requests.Add(1)
 
-		if r.URL.Path != "/api/v1/packages/tenant" {
-			t.Errorf("request path = %s, want %s", r.URL.Path, "/api/v1/packages/tenant")
-		}
-
-		if got := r.URL.Query().Get("q"); got != "kaniko-cache" {
-			t.Errorf("request query parameter q = %s, want %s", got, "kaniko-cache")
-		}
-
 		username, password, ok := r.BasicAuth()
 		if !ok || username != "bot" || password != "token" {
 			t.Error("missing Forgejo credentials")

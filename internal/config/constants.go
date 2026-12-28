@@ -14,3 +14,8 @@ const (
 const (
 	BackendForgejo = "forgejo"
 )
+
+const (
+	CacheName = "kaniko-cache"
+	CachePath = "/" + CacheName
+)

@@ -25,7 +25,7 @@ func listAll[T any](ctx context.Context, c *Cleaner, path string) ([]T, error) {
 		}
 		allItems = append(allItems, items...)
 
-		nextPage, hasNextPage, err := nextPageNumber(headers.Get("Link"))
+		nextPage, hasNextPage, err := nextPageNumber(headers.Get(headerNameLink))
 		if err != nil {
 			return nil, fmt.Errorf("could not read registry pagination link: %w", err)
 		}
@@ -37,13 +37,13 @@ func listAll[T any](ctx context.Context, c *Cleaner, path string) ([]T, error) {
 			continue
 		}
 
-		totalCount := headers.Get("X-Total-Count")
+		totalCount := headers.Get(headerNameXTotalCount)
 		if totalCount == "" {
 			return allItems, nil
 		}
 		total, err := strconv.Atoi(totalCount)
 		if err != nil {
-			return nil, fmt.Errorf("registry returned invalid X-Total-Count %s: %w", totalCount, err)
+			return nil, fmt.Errorf("registry returned invalid %s %s: %w", headerNameXTotalCount, totalCount, err)
 		}
 		if len(allItems) >= total {
 			return allItems, nil
@@ -61,14 +61,14 @@ func pathForPage(path string, page int) (string, error) {
 		return "", err
 	}
 	query := parsedPath.Query()
-	query.Set("page", strconv.Itoa(page))
+	query.Set(queryParameterPage, strconv.Itoa(page))
 	parsedPath.RawQuery = query.Encode()
 	return parsedPath.String(), nil
 }
 
 func nextPageNumber(linkHeader string) (int, bool, error) {
 	for link := range strings.SplitSeq(linkHeader, ",") {
-		if !linkHasRelation(link, "next") {
+		if !linkHasRelation(link, linkRelationNext) {
 			continue
 		}
 		page, err := pageNumberFromLink(link)
@@ -84,7 +84,7 @@ func linkHasRelation(link, targetRelation string) bool {
 	parts := strings.Split(link, ";")
 	for _, parameter := range parts[1:] {
 		name, value, ok := strings.Cut(strings.TrimSpace(parameter), "=")
-		if ok && name == "rel" && slices.Contains(strings.Fields(strings.Trim(value, "\"")), targetRelation) {
+		if ok && name == linkParameterRelation && slices.Contains(strings.Fields(strings.Trim(value, "\"")), targetRelation) {
 			return true
 		}
 	}
@@ -98,9 +98,9 @@ func pageNumberFromLink(link string) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	page, err := strconv.Atoi(parsedURL.Query().Get("page"))
+	page, err := strconv.Atoi(parsedURL.Query().Get(queryParameterPage))
 	if err != nil || page < 1 {
-		return 0, fmt.Errorf("next-page link %s has an invalid page number", linkURL)
+		return 0, fmt.Errorf(messageFormatInvalidNextPageLinkPageNumber, linkURL)
 	}
 	return page, nil
 }

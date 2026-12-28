@@ -10,8 +10,10 @@ import (
 func TestNew_ConfigAndPolicyAreProvided_ReturnCleaner(t *testing.T) {
 	policy := cleaner.NewPolicy(7 * 24 * time.Hour)
 
+	const baseURL = "https://forgejo.example/"
+
 	cfg := Config{
-		baseURL:        "https://forgejo.example/",
+		baseURL:        baseURL,
 		owner:          "platform",
 		username:       "cleaner",
 		password:       "secret",
@@ -23,9 +25,8 @@ func TestNew_ConfigAndPolicyAreProvided_ReturnCleaner(t *testing.T) {
 		t.Fatal("New() returned nil cleaner")
 	}
 
-	if got.baseURL != "https://forgejo.example/api/v1" {
-		t.Errorf("New() baseURL = %s, want %s",
-			got.baseURL, "https://forgejo.example/api/v1")
+	if got.baseURL != baseURL {
+		t.Errorf("New() baseURL = %s, want %s", got.baseURL, baseURL)
 	}
 
 	if got.owner != cfg.owner {

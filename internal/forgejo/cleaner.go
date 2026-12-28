@@ -2,7 +2,6 @@ package forgejo
 
 import (
 	"net/http"
-	"strings"
 
 	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/cleaner"
 )
@@ -20,7 +19,7 @@ var _ cleaner.Cleaner = (*Cleaner)(nil)
 
 func New(policy cleaner.Policy, cfg Config) *Cleaner {
 	return &Cleaner{
-		baseURL:  strings.TrimRight(cfg.baseURL, "/") + "/api/v1",
+		baseURL:  cfg.baseURL,
 		username: cfg.username,
 		password: cfg.password,
 		owner:    cfg.owner,

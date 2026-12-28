@@ -15,12 +15,12 @@ import (
 func TestListAll_NextLinkIsPresent_FetchAllPagesWithAuthentication(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		username, password, ok := r.BasicAuth()
-		if !ok || username != "user" || password != "token" {
+		if !ok || username != fakeUsername || password != fakeToken {
 			t.Error("missing Forgejo credentials")
 		}
-		switch r.URL.Query().Get("page") {
+		switch r.URL.Query().Get(queryParameterPage) {
 		case "1":
-			w.Header().Set("Link", `</api/v1/packages/platform?page=2>; rel="next"`)
+			w.Header().Set(headerNameLink, fakeNextLinkRelation(t, "2"))
 			fmt.Fprint(w, `[{"name":"first"}]`)
 		case "2":
 			fmt.Fprint(w, `[{"name":"second"}]`)
@@ -31,15 +31,7 @@ func TestListAll_NextLinkIsPresent_FetchAllPagesWithAuthentication(t *testing.T)
 	}))
 	defer server.Close()
 
-	policy := cleaner.NewPolicy(time.Hour)
-	cfg := Config{
-		baseURL:        server.URL,
-		owner:          "platform",
-		username:       "user",
-		password:       "token",
-		requestTimeout: 5 * time.Second,
-	}
-	items, err := listAll[packageVersion](context.Background(), New(policy, cfg), "/packages/platform?limit=50")
+	items, err := fakeListAll(t, server.URL)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -50,42 +42,54 @@ func TestListAll_NextLinkIsPresent_FetchAllPagesWithAuthentication(t *testing.T)
 
 func TestListAll_NextLinkDoesNotAdvance_ReturnError(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Link", `</api/v1/packages/platform?page=1>; rel="next"`)
+		w.Header().Set(headerNameLink, fakeNextLinkRelation(t, "1"))
 		fmt.Fprint(w, `[]`)
 	}))
 	defer server.Close()
 
-	policy := cleaner.NewPolicy(time.Hour)
-	cfg := Config{
-		baseURL:        server.URL,
-		owner:          "platform",
-		username:       "user",
-		password:       "token",
-		requestTimeout: 5 * time.Second,
-	}
-	_, err := listAll[packageVersion](context.Background(), New(policy, cfg), "/packages/platform")
+	_, err := fakeListAll(t, server.URL)
 	if err == nil || !strings.Contains(err.Error(), "after page 1") {
 		t.Fatalf("expected pagination error, got %v", err)
 	}
 }
 
 func TestListAll_NextLinkHasInvalidPage_ReturnError(t *testing.T) {
+	page := "invalid"
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Link", `</api/v1/packages/platform?page=invalid>; rel="next"`)
+		w.Header().Set(headerNameLink, fakeNextLinkRelation(t, page))
 		fmt.Fprint(w, `[]`)
 	}))
 	defer server.Close()
 
-	policy := cleaner.NewPolicy(time.Hour)
-	cfg := Config{
-		baseURL:        server.URL,
-		owner:          "platform",
-		username:       "user",
-		password:       "token",
-		requestTimeout: 5 * time.Second,
-	}
-	_, err := listAll[packageVersion](context.Background(), New(policy, cfg), "/packages/platform")
-	if err == nil || !strings.Contains(err.Error(), "next-page link") {
+	_, err := fakeListAll(t, server.URL)
+	if err == nil || !strings.Contains(err.Error(), fmt.Sprintf(messageFormatInvalidNextPageLinkPageNumber, fakePageURL(t, page))) {
 		t.Fatalf("expected invalid next-page error, got %v", err)
 	}
+}
+
+func fakeListAll(t *testing.T, baseURL string) ([]packageVersion, error) {
+	t.Helper()
+
+	ctx := context.Background()
+
+	policy := cleaner.NewPolicy(time.Hour)
+	cfg := newFakeConfig(t, baseURL)
+	c := New(policy, cfg)
+
+	packagesPath := containerPackagesPath(fakeOwner)
+
+	return listAll[packageVersion](ctx, c, packagesPath)
+}
+
+func fakePageURL(t *testing.T, page string) string {
+	t.Helper()
+
+	return fmt.Sprintf("%s?%s=%s", packagesPath(fakeOwner), queryParameterPage, page)
+}
+
+func fakeNextLinkRelation(t *testing.T, page string) string {
+	t.Helper()
+
+	url := fakePageURL(t, page)
+	return fmt.Sprintf("<%s>; %s=%q", url, linkParameterRelation, linkRelationNext)
 }

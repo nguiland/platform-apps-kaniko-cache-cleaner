@@ -1,26 +1,31 @@
 package cleaner
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/config"
 )
 
 func TestIsCacheVersion_NameAndVersionVary_MatchOnlyReservedPattern(t *testing.T) {
+	imagePackage := "apps/service"
+	serviceCachePath := fmt.Sprintf("%s/%s", imagePackage, config.CacheName)
 	tests := []struct {
 		name        string
 		packageName string
 		version     string
 		want        bool
 	}{
-		{"valid image cache", "apps/service/kaniko-cache", strings.Repeat("a", 64), true},
-		{"valid owner cache", "kaniko-cache", strings.Repeat("a", 64), true},
-		{"missing image", "/kaniko-cache", strings.Repeat("a", 64), false},
-		{"image package", "apps/service", strings.Repeat("a", 64), false},
-		{"wrong suffix", "apps/service/kaniko-cache-extra", strings.Repeat("a", 64), false},
-		{"short tag", "apps/service/kaniko-cache", strings.Repeat("a", 63), false},
-		{"uppercase tag", "apps/service/kaniko-cache", strings.Repeat("A", 64), false},
-		{"nonhex tag", "apps/service/kaniko-cache", strings.Repeat("g", 64), false},
+		{"valid image cache", serviceCachePath, strings.Repeat("a", 64), true},
+		{"valid owner cache", config.CacheName, strings.Repeat("a", 64), true},
+		{"missing image", config.CachePath, strings.Repeat("a", 64), false},
+		{"image package", imagePackage, strings.Repeat("a", 64), false},
+		{"wrong suffix", fmt.Sprintf("%s/%s-extra", imagePackage, config.CacheName), strings.Repeat("a", 64), false},
+		{"short tag", serviceCachePath, strings.Repeat("a", 63), false},
+		{"uppercase tag", serviceCachePath, strings.Repeat("A", 64), false},
+		{"nonhex tag", serviceCachePath, strings.Repeat("g", 64), false},
 	}
 	policy := NewPolicy(time.Hour)
 	for _, tt := range tests {

@@ -4,11 +4,8 @@ import (
 	"regexp"
 	"strings"
 	"time"
-)
 
-const (
-	cacheName = "kaniko-cache"
-	cachePath = "/" + cacheName
+	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/config"
 )
 
 var cacheVersion = regexp.MustCompile(`^[0-9a-f]{64}$`)
@@ -25,8 +22,8 @@ func NewPolicy(retention time.Duration) Policy {
 
 // IsCacheVersion reports whether a package name and version use the reserved cache pattern.
 func (p Policy) IsCacheVersion(name, version string) bool {
-	return (name == cacheName ||
-		(len(name) > len(cachePath) && strings.HasSuffix(name, cachePath))) &&
+	return (name == config.CacheName ||
+		(len(name) > len(config.CachePath) && strings.HasSuffix(name, config.CachePath))) &&
 		cacheVersion.MatchString(version)
 }
 
