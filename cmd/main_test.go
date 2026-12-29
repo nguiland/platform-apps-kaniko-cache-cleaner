@@ -3,9 +3,9 @@ package main
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -18,6 +18,7 @@ import (
 	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/cleaner"
 	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/config"
 	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/forgejo"
+	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/testutils"
 )
 
 type cleanFunc func(context.Context, time.Time) (int, error)
@@ -60,9 +61,7 @@ func TestRun_ConfigSupplierReturnsError_ReturnError(t *testing.T) {
 		nil,
 	)
 
-	var stdout bytes.Buffer
-
-	if got := run(configSupplier, cleanerSupplier, &stdout); got != err {
+	if _, _, got := run(configSupplier, cleanerSupplier); got != err {
 		t.Errorf("run() error = %v, want %v", got, err)
 	}
 
@@ -89,9 +88,7 @@ func TestRun_CleanerSupplierReturnsError_ReturnError(t *testing.T) {
 		err,
 	)
 
-	var stdout bytes.Buffer
-
-	if got := run(configSupplier, cleanerSupplier, &stdout); got != err {
+	if _, _, got := run(configSupplier, cleanerSupplier); got != err {
 		t.Errorf("run() error = %v, want %v", got, err)
 	}
 }
@@ -113,17 +110,18 @@ func TestRun_ConfigurationIsValid_RunCleanup(t *testing.T) {
 		nil,
 	)
 
-	var stdout bytes.Buffer
+	scope, deleted, err := run(configSupplier, cleanerSupplier)
 
-	err := run(configSupplier, cleanerSupplier, &stdout)
+	if scope != fakeCleanerScope {
+		t.Errorf("run() got scope %s, want %s", scope, fakeCleanerScope)
+	}
+
+	if deleted != 2 {
+		t.Errorf("run() got deleted %d, want %d", deleted, 2)
+	}
 
 	if err != nil {
 		t.Fatalf("run() returned unexpected error: %v", err)
-	}
-
-	want := fmt.Sprintf("Deleted 2 expired Kaniko cache versions for %s\n", fakeCleanerScope)
-	if got := stdout.String(); got != want {
-		t.Errorf("run() stdout = %s, want %s", got, want)
 	}
 
 	if calls != 1 {
@@ -157,23 +155,28 @@ func TestMain_ConfigurationIsValid_RunCleanup(t *testing.T) {
 		t.Fatalf("unexpected request count: got %d, want 1", got)
 	}
 
-	want := "Deleted 0 expired Kaniko cache versions for tenant\n"
-	if stdout != want {
-		t.Fatalf("main() stdout = %s, want %s", stdout, want)
-	}
-
 	if stringutils.IsNotEmpty(stderr) {
 		t.Fatalf("main() stderr = %s, want empty", stderr)
 	}
+
+	testutils.AssertJSON(
+		t,
+		stdout,
+		testutils.NewJSONEqualArgs(slog.MessageKey, fmt.Sprintf(messageFormatCleanupComplete, 0)),
+		testutils.NewJSONEqualArgs(slog.LevelKey, slog.LevelInfo.String()),
+		testutils.NewJSONEqualArgs(logEntryKeyScope, fakeCleanerScope),
+	)
 }
 
 func TestMain_RegistryReturnsError_ExitWithError(t *testing.T) {
 	var requests atomic.Int32
 
+	const registryErrorMessage = "internal server error"
+
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		requests.Add(1)
 
-		http.Error(w, "internal server error", http.StatusInternalServerError)
+		http.Error(w, registryErrorMessage, http.StatusInternalServerError)
 	}))
 	defer server.Close()
 
@@ -194,23 +197,13 @@ func TestMain_RegistryReturnsError_ExitWithError(t *testing.T) {
 		t.Fatalf("main() stdout = %s, want empty", stdout)
 	}
 
-	var logEntry map[string]any
-
-	if err := json.Unmarshal([]byte(stderr), &logEntry); err != nil {
-		t.Fatalf("main() stderr is not valid JSON: %v", err)
-	}
-
-	if got := logEntry["msg"]; got != errorMessage {
-		t.Errorf("main() log message = %v, want %s", got, errorMessage)
-	}
-
-	if got := logEntry["level"]; got != "ERROR" {
-		t.Errorf("main() log level = %v, want %s", got, "ERROR")
-	}
-
-	if got := logEntry[errorKey]; got == nil {
-		t.Errorf("main() log entry is missing %s", errorKey)
-	}
+	testutils.AssertJSON(
+		t,
+		stderr,
+		testutils.NewJSONEqualArgs(slog.MessageKey, errorMessage),
+		testutils.NewJSONEqualArgs(slog.LevelKey, slog.LevelError.String()),
+		testutils.NewJSONStringContainsArgs(errorKey, registryErrorMessage),
+	)
 }
 
 func setForgejoEnvironment(t *testing.T, serverURL string) {
