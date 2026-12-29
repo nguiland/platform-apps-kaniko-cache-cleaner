@@ -15,7 +15,7 @@ func TestNewConfig_RetentionIsInvalid_ReturnError(t *testing.T) {
 	_, err := New()
 
 	if err == nil {
-		t.Fatalf("NewConfig() returned no error, want error")
+		t.Fatal("NewConfig() returned no error, want error")
 	}
 }
 
@@ -77,7 +77,7 @@ func TestRetention_EnvironmentVariableIsInvalid_ReturnError(t *testing.T) {
 
 	_, err := retention()
 	if err == nil {
-		t.Fatalf("retention() returned no error, want error")
+		t.Fatal("retention() returned no error, want error")
 	}
 
 	if !strings.Contains(err.Error(), EnvVarKanikoCacheRetentionDays) {

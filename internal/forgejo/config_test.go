@@ -261,7 +261,7 @@ func TestRequestTimeout_EnvironmentVariableIsInvalid_ReturnError(t *testing.T) {
 
 	_, err := requestTimeout()
 	if err == nil {
-		t.Fatalf("requestTimeout() returned no error, want error")
+		t.Fatal("requestTimeout() returned no error, want error")
 	}
 
 	if !strings.Contains(err.Error(), EnvVarRequestTimeoutSeconds) {
