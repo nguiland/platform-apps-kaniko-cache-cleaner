@@ -185,7 +185,7 @@ func TestCleanVersion_VersionTypeIsNotContainer_ReturnFalse(t *testing.T) {
 
 	cleaner := newFakeCleaner(t, time.Hour, server.URL, fakeOwner)
 
-	deleted, _ := cleaner.cleanVersion(context.Background(), fakeOwner, version, now)
+	deleted, _ := cleaner.cleanVersion(context.Background(), version, now)
 
 	if deleted {
 		t.Errorf("cleanVersion() = %t, want %t", deleted, false)
@@ -204,7 +204,7 @@ func TestCleanVersion_IDIsInvalid_ReturnError(t *testing.T) {
 
 	cleaner := newFakeCleaner(t, time.Hour, server.URL, fakeOwner)
 
-	deleted, err := cleaner.cleanVersion(context.Background(), fakeOwner, version, now)
+	deleted, err := cleaner.cleanVersion(context.Background(), version, now)
 
 	if err == nil || !strings.Contains(err.Error(), fmt.Sprintf(messageFormatInvalidCacheVersionID, version.Name, version.Version)) {
 		t.Fatalf("expected invalid ID error, got %v", err)
@@ -224,7 +224,7 @@ func TestCleanVersion_CreationTimeIsInvalid_ReturnError(t *testing.T) {
 
 	cleaner := newFakeCleaner(t, time.Hour, server.URL, fakeOwner)
 
-	deleted, err := cleaner.cleanVersion(context.Background(), fakeOwner, version, time.Now().UTC())
+	deleted, err := cleaner.cleanVersion(context.Background(), version, time.Now().UTC())
 
 	if err == nil || !strings.Contains(err.Error(), fmt.Sprintf(messageFormatInvalidCacheVersionCreationTime, version.Name, version.Version)) {
 		t.Fatalf("expected invalid creation time error, got %v", err)
@@ -246,7 +246,7 @@ func TestCleanVersion_VersionIsNotExpired_ReturnFalse(t *testing.T) {
 
 	cleaner := newFakeCleaner(t, time.Hour, server.URL, fakeOwner)
 
-	deleted, err := cleaner.cleanVersion(context.Background(), fakeOwner, version, now)
+	deleted, err := cleaner.cleanVersion(context.Background(), version, now)
 
 	if err != nil {
 		t.Fatalf("cleanVersion() returned unexpected error: %v", err)
@@ -270,7 +270,7 @@ func TestCleanVersion_VersionIsExpired_ReturnTrue(t *testing.T) {
 
 	cleaner := newFakeCleaner(t, time.Hour, server.URL, fakeOwner)
 
-	deleted, err := cleaner.cleanVersion(context.Background(), fakeOwner, version, now)
+	deleted, err := cleaner.cleanVersion(context.Background(), version, now)
 
 	if err != nil {
 		t.Fatalf("cleanVersion() returned unexpected error: %v", err)
@@ -292,7 +292,7 @@ func TestDeleteIfUnchanged_VersionIsNotFound_ReturnFalse(t *testing.T) {
 
 	cleaner := newFakeCleaner(t, time.Hour, server.URL, fakeOwner)
 
-	deleted, err := cleaner.deleteIfUnchanged(context.Background(), fakeOwner, version, now)
+	deleted, err := cleaner.deleteIfUnchanged(context.Background(), version, now)
 
 	if err != nil {
 		t.Fatalf("deleteIfUnchanged() returned unexpected error: %v", err)
@@ -314,7 +314,7 @@ func TestDeleteIfUnchanged_RegistryReturnsError_ReturnError(t *testing.T) {
 
 	cleaner := newFakeCleaner(t, time.Hour, server.URL, fakeOwner)
 
-	deleted, err := cleaner.deleteIfUnchanged(context.Background(), fakeOwner, version, now)
+	deleted, err := cleaner.deleteIfUnchanged(context.Background(), version, now)
 
 	if err == nil || !strings.Contains(err.Error(), fmt.Sprintf(messageFormatCouldNotInspectCacheVersion, version.Name, version.Version)) {
 		t.Errorf("expected cache version error, got %v", err)
@@ -338,7 +338,7 @@ func TestDeleteIfUnchanged_CurrentVersionIDIsInvalid_ReturnError(t *testing.T) {
 
 	cleaner := newFakeCleaner(t, time.Hour, server.URL, fakeOwner)
 
-	deleted, err := cleaner.deleteIfUnchanged(context.Background(), fakeOwner, version, now)
+	deleted, err := cleaner.deleteIfUnchanged(context.Background(), version, now)
 
 	if err == nil || !strings.Contains(err.Error(), fmt.Sprintf(messageFormatInvalidCacheVersionID, current.Name, current.Version)) {
 		t.Fatalf("expected invalid ID error, got %v", err)
@@ -362,7 +362,7 @@ func TestDeleteIfUnchanged_CurrentVersionCreationTimeIsInvalid_ReturnError(t *te
 
 	cleaner := newFakeCleaner(t, time.Hour, server.URL, fakeOwner)
 
-	deleted, err := cleaner.deleteIfUnchanged(context.Background(), fakeOwner, version, now)
+	deleted, err := cleaner.deleteIfUnchanged(context.Background(), version, now)
 
 	if err == nil || !strings.Contains(err.Error(), fmt.Sprintf(messageFormatInvalidCacheVersionCreationTime, current.Name, current.Version)) {
 		t.Fatalf("expected invalid creation time error, got %v", err)
@@ -387,7 +387,7 @@ func TestDeleteIfUnchanged_CureentVersionTypeIsNotContainer_ReturnError(t *testi
 
 	cleaner := newFakeCleaner(t, time.Hour, server.URL, fakeOwner)
 
-	deleted, err := cleaner.deleteIfUnchanged(context.Background(), fakeOwner, version, now)
+	deleted, err := cleaner.deleteIfUnchanged(context.Background(), version, now)
 
 	if err == nil || !strings.Contains(err.Error(), fmt.Sprintf(messageFormatRegistryReturnedInvalidCacheVersion, current.Name, current.Version)) {
 		t.Fatalf("expected invalid cache version error, got %v", err)
@@ -411,7 +411,7 @@ func TestDeleteIfUnchanged_VersionNamesMismatch_ReturnError(t *testing.T) {
 
 	cleaner := newFakeCleaner(t, time.Hour, server.URL, fakeOwner)
 
-	deleted, err := cleaner.deleteIfUnchanged(context.Background(), fakeOwner, version, now)
+	deleted, err := cleaner.deleteIfUnchanged(context.Background(), version, now)
 
 	if err == nil || !strings.Contains(err.Error(), fmt.Sprintf(messageFormatRegistryReturnedVersionWithMismatchingName, version.Name, version.Version)) {
 		t.Fatalf("expected cache version name mismatch error, got %v", err)
@@ -435,7 +435,7 @@ func TestDeleteIfUnchanged_VersionTagsMismatch_ReturnError(t *testing.T) {
 
 	cleaner := newFakeCleaner(t, time.Hour, server.URL, fakeOwner)
 
-	deleted, err := cleaner.deleteIfUnchanged(context.Background(), fakeOwner, version, now)
+	deleted, err := cleaner.deleteIfUnchanged(context.Background(), version, now)
 
 	if err == nil || !strings.Contains(err.Error(), fmt.Sprintf(messageFormatRegistryReturnedVersionWithMismatchingTag, version.Name, version.Version)) {
 		t.Fatalf("expected cache version tag mismatch error, got %v", err)
@@ -459,7 +459,7 @@ func TestDeleteIfUnchanged_RegistryReturnsVersionWithDifferentID_ReturnFalse(t *
 
 	cleaner := newFakeCleaner(t, time.Hour, server.URL, fakeOwner)
 
-	deleted, err := cleaner.deleteIfUnchanged(context.Background(), fakeOwner, version, now)
+	deleted, err := cleaner.deleteIfUnchanged(context.Background(), version, now)
 
 	if err != nil {
 		t.Fatalf("deleteIfUnchanged() returned unexpected error: %v", err)
@@ -483,7 +483,7 @@ func TestDeleteIfUnchanged_RegistryReturnsVersionWithDifferentCreationDate_Retur
 
 	cleaner := newFakeCleaner(t, time.Hour, server.URL, fakeOwner)
 
-	deleted, err := cleaner.deleteIfUnchanged(context.Background(), fakeOwner, version, now)
+	deleted, err := cleaner.deleteIfUnchanged(context.Background(), version, now)
 
 	if err != nil {
 		t.Fatalf("deleteIfUnchanged() returned unexpected error: %v", err)
@@ -507,7 +507,7 @@ func TestDeleteIfUnchanged_VersionHasNotExpired_ReturnFalse(t *testing.T) {
 
 	cleaner := newFakeCleaner(t, time.Hour, server.URL, fakeOwner)
 
-	deleted, err := cleaner.deleteIfUnchanged(context.Background(), fakeOwner, version, now)
+	deleted, err := cleaner.deleteIfUnchanged(context.Background(), version, now)
 
 	if err != nil {
 		t.Fatalf("deleteIfUnchanged() returned unexpected error: %v", err)
@@ -531,7 +531,7 @@ func TestDeleteIfUnchanged_VersionHasExpired_ReturnTrue(t *testing.T) {
 
 	cleaner := newFakeCleaner(t, time.Hour, server.URL, fakeOwner)
 
-	deleted, err := cleaner.deleteIfUnchanged(context.Background(), fakeOwner, version, now)
+	deleted, err := cleaner.deleteIfUnchanged(context.Background(), version, now)
 
 	if err != nil {
 		t.Fatalf("deleteIfUnchanged() returned unexpected error: %v", err)
@@ -559,7 +559,7 @@ func TestDeleteIfUnchanged_VersionWasAlreadyDeleted_ReturnFalse(t *testing.T) {
 
 	cleaner := newFakeCleaner(t, time.Hour, server.URL, fakeOwner)
 
-	deleted, err := cleaner.deleteIfUnchanged(context.Background(), fakeOwner, version, now)
+	deleted, err := cleaner.deleteIfUnchanged(context.Background(), version, now)
 
 	if err != nil {
 		t.Fatalf("deleteIfUnchanged() returned unexpected error: %v", err)
@@ -587,7 +587,7 @@ func TestDeleteIfUnchanged_VersionCouldNotBeDeleted_ReturnError(t *testing.T) {
 
 	cleaner := newFakeCleaner(t, time.Hour, server.URL, fakeOwner)
 
-	deleted, err := cleaner.deleteIfUnchanged(context.Background(), fakeOwner, version, now)
+	deleted, err := cleaner.deleteIfUnchanged(context.Background(), version, now)
 
 	if err == nil || !strings.Contains(err.Error(), fmt.Sprintf(messageFormatCouldNotDeleteVersion, version.Name, version.Version)) {
 		t.Fatalf("expected version delete error, got %v", err)

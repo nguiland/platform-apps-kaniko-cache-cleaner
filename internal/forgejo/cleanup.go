@@ -31,7 +31,7 @@ func (c *Cleaner) Clean(ctx context.Context, now time.Time) (int, error) {
 
 	deleted := 0
 	for _, version := range versions {
-		removed, err := c.cleanVersion(ctx, owner, version, now)
+		removed, err := c.cleanVersion(ctx, version, now)
 		if err != nil {
 			return deleted, err
 		}
@@ -46,7 +46,7 @@ func (c *Cleaner) Scope() string {
 	return c.owner
 }
 
-func (c *Cleaner) cleanVersion(ctx context.Context, owner string, version packageVersion, now time.Time) (bool, error) {
+func (c *Cleaner) cleanVersion(ctx context.Context, version packageVersion, now time.Time) (bool, error) {
 	if !c.isContainerCacheVersion(version) {
 		return false, nil
 	}
@@ -59,11 +59,11 @@ func (c *Cleaner) cleanVersion(ctx context.Context, owner string, version packag
 	if !c.policy.IsExpired(version.CreatedAt, now) {
 		return false, nil
 	}
-	return c.deleteIfUnchanged(ctx, owner, version, now)
+	return c.deleteIfUnchanged(ctx, version, now)
 }
 
-func (c *Cleaner) deleteIfUnchanged(ctx context.Context, owner string, version packageVersion, now time.Time) (bool, error) {
-	versionPath := containerPackageVersionPath(owner, version)
+func (c *Cleaner) deleteIfUnchanged(ctx context.Context, version packageVersion, now time.Time) (bool, error) {
+	versionPath := containerPackageVersionPath(c.owner, version)
 	var current packageVersion
 	if err := c.get(ctx, versionPath, &current); err != nil {
 		if isStatus(err, 404) {
