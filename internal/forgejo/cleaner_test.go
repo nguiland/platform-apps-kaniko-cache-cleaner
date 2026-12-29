@@ -25,20 +25,8 @@ func TestNew_ConfigAndPolicyAreProvided_ReturnCleaner(t *testing.T) {
 		t.Fatal("New() returned nil cleaner")
 	}
 
-	if got.config.baseURL != baseURL {
-		t.Errorf("New() baseURL = %s, want %s", got.config.baseURL, baseURL)
-	}
-
-	if got.config.owner != cfg.owner {
-		t.Errorf("New() owner = %s, want %s", got.config.owner, cfg.owner)
-	}
-
-	if got.config.username != cfg.username {
-		t.Errorf("New() username = %s, want %s", got.config.username, cfg.username)
-	}
-
-	if got.config.password != cfg.password {
-		t.Errorf("New() password = %s, want %s", got.config.password, cfg.password)
+	if got.config != cfg {
+		t.Errorf("New() config = %#v, want %#v", got.config, cfg)
 	}
 
 	if got.policy != policy {
