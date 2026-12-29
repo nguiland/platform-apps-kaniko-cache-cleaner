@@ -3,6 +3,8 @@ package forgejo
 import (
 	"testing"
 	"time"
+
+	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/cleaner"
 )
 
 const (
@@ -20,5 +22,34 @@ func newFakeConfig(t *testing.T, baseURL string) Config {
 		password:       fakeToken,
 		owner:          fakeOwner,
 		requestTimeout: time.Hour,
+	}
+}
+
+func newFakeCleaner(
+	t *testing.T,
+	retention time.Duration,
+	baseURL string,
+	owner string,
+) *Cleaner {
+	t.Helper()
+
+	policy := cleaner.NewPolicy(retention)
+	cfg := newFakeConfig(t, baseURL)
+	cfg.owner = owner
+	return New(policy, cfg)
+}
+
+func newFakePackageVersion(
+	id int64,
+	name string,
+	tag string,
+	created time.Time,
+) packageVersion {
+	return packageVersion{
+		ID:        id,
+		Type:      versionTypeContainer,
+		Name:      name,
+		Version:   tag,
+		CreatedAt: created,
 	}
 }

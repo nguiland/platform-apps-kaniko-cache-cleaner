@@ -28,3 +28,14 @@ func containerPackagesPath(owner string) string {
 		pageSize,
 	)
 }
+
+func containerPackageVersionPath(owner string, version packageVersion) string {
+	packagesPath := packagesPath(owner)
+	return fmt.Sprintf(
+		"%s/%s/%s/%s",
+		packagesPath,
+		versionTypeContainer,
+		escape(version.Name),
+		escape(version.Version),
+	)
+}
