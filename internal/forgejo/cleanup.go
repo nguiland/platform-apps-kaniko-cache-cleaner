@@ -9,20 +9,6 @@ import (
 	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/errorutils"
 )
 
-type packageVersion struct {
-	ID        int64     `json:"id"`
-	Type      string    `json:"type"`
-	Name      string    `json:"name"`
-	Version   string    `json:"version"`
-	CreatedAt time.Time `json:"created_at"`
-}
-
-var _ fmt.Stringer = packageVersion{}
-
-func (p packageVersion) String() string {
-	return p.Name + ":" + p.Version
-}
-
 // Clean removes old Kaniko cache versions owned by one organization.
 func (c *Cleaner) Clean(ctx context.Context, now time.Time) (int, error) {
 	owner := c.owner
