@@ -35,8 +35,8 @@ func TestClean_OwnerIsBlank_ReturnError(t *testing.T) {
 		t.Fatal("Clean() returned no error, want error")
 	}
 
-	if got := err.Error(); got != errorMessagePackageOwnerBlank {
-		t.Errorf("Clean() returned unexpected error %v, want %s", err, errorMessagePackageOwnerBlank)
+	if got := err.Error(); got != messagePackageOwnerMustNotBeEmpty {
+		t.Errorf("Clean() returned unexpected error %v, want %s", err, messagePackageOwnerMustNotBeEmpty)
 	}
 
 	if got := requests.Load(); got != 0 {

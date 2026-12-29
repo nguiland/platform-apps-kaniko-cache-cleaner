@@ -19,7 +19,7 @@ const (
 )
 
 const (
-	errorMessagePackageOwnerBlank = "package owner must not be empty"
+	messagePackageOwnerMustNotBeEmpty = "package owner must not be empty"
 )
 
 const (
