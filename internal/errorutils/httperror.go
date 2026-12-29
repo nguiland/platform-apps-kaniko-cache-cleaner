@@ -1,4 +1,4 @@
-package forgejo
+package errorutils
 
 import (
 	"errors"
@@ -14,7 +14,7 @@ func (e *HTTPError) Error() string {
 	return fmt.Sprintf("HTTP %d: %s", e.StatusCode, e.Message)
 }
 
-func isStatus(err error, status int) bool {
+func IsStatus(err error, status int) bool {
 	var httpErr *HTTPError
 	return errors.As(err, &httpErr) && httpErr.StatusCode == status
 }
