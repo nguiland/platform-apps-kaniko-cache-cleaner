@@ -10,15 +10,7 @@ import (
 func TestNew_ConfigAndPolicyAreProvided_ReturnCleaner(t *testing.T) {
 	policy := cleaner.NewPolicy(7 * 24 * time.Hour)
 
-	const baseURL = "https://forgejo.example/"
-
-	cfg := Config{
-		baseURL:        baseURL,
-		owner:          "platform",
-		username:       "cleaner",
-		password:       "secret",
-		requestTimeout: 5 * time.Second,
-	}
+	cfg := newFakeConfig(t, "https://forgejo.example/")
 
 	got := New(policy, cfg)
 	if got == nil {
