@@ -7,23 +7,17 @@ import (
 )
 
 type Cleaner struct {
-	baseURL  string
-	username string
-	password string
-	owner    string
-	http     *http.Client
-	policy   cleaner.Policy
+	config Config
+	http   *http.Client
+	policy cleaner.Policy
 }
 
 var _ cleaner.Cleaner = (*Cleaner)(nil)
 
 func New(policy cleaner.Policy, cfg Config) *Cleaner {
 	return &Cleaner{
-		baseURL:  cfg.baseURL,
-		username: cfg.username,
-		password: cfg.password,
-		owner:    cfg.owner,
-		http:     &http.Client{Timeout: cfg.requestTimeout},
-		policy:   policy,
+		config: cfg,
+		http:   &http.Client{Timeout: cfg.requestTimeout},
+		policy: policy,
 	}
 }

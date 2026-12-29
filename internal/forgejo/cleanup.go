@@ -11,7 +11,7 @@ import (
 
 // Clean removes old Kaniko cache versions owned by one organization.
 func (c *Cleaner) Clean(ctx context.Context, now time.Time) (int, error) {
-	owner := c.owner
+	owner := c.config.owner
 	if strings.TrimSpace(owner) == "" {
 		return 0, fmt.Errorf("package owner must not be empty")
 	}
@@ -35,7 +35,7 @@ func (c *Cleaner) Clean(ctx context.Context, now time.Time) (int, error) {
 }
 
 func (c *Cleaner) Scope() string {
-	return c.owner
+	return c.config.owner
 }
 
 func (c *Cleaner) cleanVersion(ctx context.Context, version packageVersion, now time.Time) (bool, error) {
@@ -55,7 +55,7 @@ func (c *Cleaner) cleanVersion(ctx context.Context, version packageVersion, now 
 }
 
 func (c *Cleaner) deleteIfUnchanged(ctx context.Context, version packageVersion, now time.Time) (bool, error) {
-	versionPath := containerPackageVersionPath(c.owner, version)
+	versionPath := containerPackageVersionPath(c.config.owner, version)
 	var current packageVersion
 	if err := c.get(ctx, versionPath, &current); err != nil {
 		if errorutils.IsStatus(err, 404) {

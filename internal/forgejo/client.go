@@ -12,11 +12,11 @@ import (
 )
 
 func (c *Cleaner) do(ctx context.Context, method, path string, result any) (http.Header, error) {
-	req, err := http.NewRequestWithContext(ctx, method, c.baseURL+path, nil)
+	req, err := http.NewRequestWithContext(ctx, method, c.config.baseURL+path, nil)
 	if err != nil {
 		return nil, fmt.Errorf("could not create registry request: %w", err)
 	}
-	req.SetBasicAuth(c.username, c.password)
+	req.SetBasicAuth(c.config.username, c.config.password)
 	req.Header.Set("Accept", "application/json")
 	resp, err := c.http.Do(req)
 	if err != nil {
