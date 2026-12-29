@@ -45,6 +45,9 @@ func listAll[T any](ctx context.Context, c *Cleaner, path string) ([]T, error) {
 		if err != nil {
 			return nil, fmt.Errorf("registry returned invalid %s %s: %w", headerNameXTotalCount, totalCount, err)
 		}
+		if total < 0 {
+			return nil, fmt.Errorf("registry returned a negative %s: %d", headerNameXTotalCount, total)
+		}
 		if len(allItems) >= total {
 			return allItems, nil
 		}
