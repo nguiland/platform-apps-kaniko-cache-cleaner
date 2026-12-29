@@ -13,7 +13,7 @@ import (
 func (c *Cleaner) Clean(ctx context.Context, now time.Time) (int, error) {
 	owner := c.config.owner
 	if strings.TrimSpace(owner) == "" {
-		return 0, fmt.Errorf("package owner must not be empty")
+		return 0, fmt.Errorf(messagePackageOwnerMustNotBeEmpty)
 	}
 	path := containerPackagesPath(owner)
 	versions, err := listAll[packageVersion](ctx, c, path)
