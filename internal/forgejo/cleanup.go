@@ -17,6 +17,12 @@ type packageVersion struct {
 	CreatedAt time.Time `json:"created_at"`
 }
 
+var _ fmt.Stringer = packageVersion{}
+
+func (p packageVersion) String() string {
+	return p.Name + ":" + p.Version
+}
+
 // Clean removes old Kaniko cache versions owned by one organization.
 func (c *Cleaner) Clean(ctx context.Context, now time.Time) (int, error) {
 	owner := c.owner
@@ -51,10 +57,10 @@ func (c *Cleaner) cleanVersion(ctx context.Context, version packageVersion, now 
 		return false, nil
 	}
 	if version.ID <= 0 {
-		return false, fmt.Errorf(messageFormatInvalidCacheVersionID, version.Name, version.Version)
+		return false, fmt.Errorf(messageFormatInvalidCacheVersionID, version)
 	}
 	if version.CreatedAt.IsZero() {
-		return false, fmt.Errorf(messageFormatInvalidCacheVersionCreationTime, version.Name, version.Version)
+		return false, fmt.Errorf(messageFormatInvalidCacheVersionCreationTime, version)
 	}
 	if !c.policy.IsExpired(version.CreatedAt, now) {
 		return false, nil
@@ -69,22 +75,22 @@ func (c *Cleaner) deleteIfUnchanged(ctx context.Context, version packageVersion,
 		if isStatus(err, 404) {
 			return false, nil
 		}
-		return false, errorutils.Wrap(fmt.Sprintf(messageFormatCouldNotInspectCacheVersion, version.Name, version.Version), err)
+		return false, errorutils.Wrap(fmt.Sprintf(messageFormatCouldNotInspectCacheVersion, version), err)
 	}
 	if current.ID <= 0 {
-		return false, fmt.Errorf(messageFormatInvalidCacheVersionID, current.Name, current.Version)
+		return false, fmt.Errorf(messageFormatInvalidCacheVersionID, current)
 	}
 	if current.CreatedAt.IsZero() {
-		return false, fmt.Errorf(messageFormatInvalidCacheVersionCreationTime, current.Name, current.Version)
+		return false, fmt.Errorf(messageFormatInvalidCacheVersionCreationTime, current)
 	}
 	if !c.isContainerCacheVersion(current) {
-		return false, fmt.Errorf(messageFormatRegistryReturnedInvalidCacheVersion, current.Name, current.Version)
+		return false, fmt.Errorf(messageFormatRegistryReturnedInvalidCacheVersion, current)
 	}
 	if current.Name != version.Name {
-		return false, fmt.Errorf(messageFormatRegistryReturnedVersionWithMismatchingName, version.Name, version.Version)
+		return false, fmt.Errorf(messageFormatRegistryReturnedVersionWithMismatchingName, version)
 	}
 	if current.Version != version.Version {
-		return false, fmt.Errorf(messageFormatRegistryReturnedVersionWithMismatchingTag, version.Name, version.Version)
+		return false, fmt.Errorf(messageFormatRegistryReturnedVersionWithMismatchingTag, version)
 	}
 	if current.ID != version.ID || !current.CreatedAt.Equal(version.CreatedAt) || !c.policy.IsExpired(current.CreatedAt, now) {
 		return false, nil
@@ -93,7 +99,7 @@ func (c *Cleaner) deleteIfUnchanged(ctx context.Context, version packageVersion,
 		if isStatus(err, 404) {
 			return false, nil
 		}
-		return false, errorutils.Wrap(fmt.Sprintf(messageFormatCouldNotDeleteVersion, version.Name, version.Version), err)
+		return false, errorutils.Wrap(fmt.Sprintf(messageFormatCouldNotDeleteVersion, version), err)
 	}
 	return true, nil
 }

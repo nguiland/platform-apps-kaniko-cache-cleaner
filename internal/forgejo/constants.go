@@ -23,18 +23,18 @@ const (
 )
 
 const (
-	messageFormatInvalidCacheVersionID           = "cache version %s:%s has an invalid ID"
-	messageFormatInvalidCacheVersionCreationTime = "cache version %s:%s has an invalid creation time"
+	messageFormatInvalidCacheVersionID           = "cache version %s has an invalid ID"
+	messageFormatInvalidCacheVersionCreationTime = "cache version %s has an invalid creation time"
 
 	messageFormatCouldNotListOwnerPackages     = "could not list packages for %s"
 	messageFormatInvalidNextPageLinkPageNumber = "next-page link %s has an invalid page number"
 
-	messageFormatCouldNotInspectCacheVersion = "could not inspect cache version %s:%s"
-	messageFormatCouldNotDeleteVersion       = "could not delete cache version %s:%s"
+	messageFormatCouldNotInspectCacheVersion = "could not inspect cache version %s"
+	messageFormatCouldNotDeleteVersion       = "could not delete cache version %s"
 
-	messageFormatRegistryReturnedInvalidCacheVersion        = "registry returned an invalid cache version for %s:%s"
-	messageFormatRegistryReturnedVersionWithMismatchingName = "registry returned a cache version with a mismatching name for %s:%s"
-	messageFormatRegistryReturnedVersionWithMismatchingTag  = "registry returned a cache version with a mismatching tag for %s:%s"
+	messageFormatRegistryReturnedInvalidCacheVersion        = "registry returned an invalid cache version for %s"
+	messageFormatRegistryReturnedVersionWithMismatchingName = "registry returned a cache version with a mismatching name for %s"
+	messageFormatRegistryReturnedVersionWithMismatchingTag  = "registry returned a cache version with a mismatching tag for %s"
 )
 
 const (

@@ -167,7 +167,7 @@ func TestClean_VersionIDIsInvalid_ReturnError(t *testing.T) {
 
 	_, err := cleaner.Clean(context.Background(), time.Now().UTC())
 
-	if err == nil || !strings.Contains(err.Error(), fmt.Sprintf(messageFormatInvalidCacheVersionID, version.Name, version.Version)) {
+	if err == nil || !strings.Contains(err.Error(), fmt.Sprintf(messageFormatInvalidCacheVersionID, version)) {
 		t.Errorf("expected invalid ID error, got %v", err)
 	}
 }
@@ -206,7 +206,7 @@ func TestCleanVersion_IDIsInvalid_ReturnError(t *testing.T) {
 
 	deleted, err := cleaner.cleanVersion(context.Background(), version, now)
 
-	if err == nil || !strings.Contains(err.Error(), fmt.Sprintf(messageFormatInvalidCacheVersionID, version.Name, version.Version)) {
+	if err == nil || !strings.Contains(err.Error(), fmt.Sprintf(messageFormatInvalidCacheVersionID, version)) {
 		t.Fatalf("expected invalid ID error, got %v", err)
 	}
 	if deleted {
@@ -226,7 +226,7 @@ func TestCleanVersion_CreationTimeIsInvalid_ReturnError(t *testing.T) {
 
 	deleted, err := cleaner.cleanVersion(context.Background(), version, time.Now().UTC())
 
-	if err == nil || !strings.Contains(err.Error(), fmt.Sprintf(messageFormatInvalidCacheVersionCreationTime, version.Name, version.Version)) {
+	if err == nil || !strings.Contains(err.Error(), fmt.Sprintf(messageFormatInvalidCacheVersionCreationTime, version)) {
 		t.Fatalf("expected invalid creation time error, got %v", err)
 	}
 	if deleted {
@@ -316,7 +316,7 @@ func TestDeleteIfUnchanged_RegistryReturnsError_ReturnError(t *testing.T) {
 
 	deleted, err := cleaner.deleteIfUnchanged(context.Background(), version, now)
 
-	if err == nil || !strings.Contains(err.Error(), fmt.Sprintf(messageFormatCouldNotInspectCacheVersion, version.Name, version.Version)) {
+	if err == nil || !strings.Contains(err.Error(), fmt.Sprintf(messageFormatCouldNotInspectCacheVersion, version)) {
 		t.Errorf("expected cache version error, got %v", err)
 	}
 	if deleted {
@@ -340,7 +340,7 @@ func TestDeleteIfUnchanged_CurrentVersionIDIsInvalid_ReturnError(t *testing.T) {
 
 	deleted, err := cleaner.deleteIfUnchanged(context.Background(), version, now)
 
-	if err == nil || !strings.Contains(err.Error(), fmt.Sprintf(messageFormatInvalidCacheVersionID, current.Name, current.Version)) {
+	if err == nil || !strings.Contains(err.Error(), fmt.Sprintf(messageFormatInvalidCacheVersionID, current)) {
 		t.Fatalf("expected invalid ID error, got %v", err)
 	}
 	if deleted {
@@ -364,7 +364,7 @@ func TestDeleteIfUnchanged_CurrentVersionCreationTimeIsInvalid_ReturnError(t *te
 
 	deleted, err := cleaner.deleteIfUnchanged(context.Background(), version, now)
 
-	if err == nil || !strings.Contains(err.Error(), fmt.Sprintf(messageFormatInvalidCacheVersionCreationTime, current.Name, current.Version)) {
+	if err == nil || !strings.Contains(err.Error(), fmt.Sprintf(messageFormatInvalidCacheVersionCreationTime, current)) {
 		t.Fatalf("expected invalid creation time error, got %v", err)
 	}
 	if deleted {
@@ -389,7 +389,7 @@ func TestDeleteIfUnchanged_CureentVersionTypeIsNotContainer_ReturnError(t *testi
 
 	deleted, err := cleaner.deleteIfUnchanged(context.Background(), version, now)
 
-	if err == nil || !strings.Contains(err.Error(), fmt.Sprintf(messageFormatRegistryReturnedInvalidCacheVersion, current.Name, current.Version)) {
+	if err == nil || !strings.Contains(err.Error(), fmt.Sprintf(messageFormatRegistryReturnedInvalidCacheVersion, current)) {
 		t.Fatalf("expected invalid cache version error, got %v", err)
 	}
 	if deleted {
@@ -413,7 +413,7 @@ func TestDeleteIfUnchanged_VersionNamesMismatch_ReturnError(t *testing.T) {
 
 	deleted, err := cleaner.deleteIfUnchanged(context.Background(), version, now)
 
-	if err == nil || !strings.Contains(err.Error(), fmt.Sprintf(messageFormatRegistryReturnedVersionWithMismatchingName, version.Name, version.Version)) {
+	if err == nil || !strings.Contains(err.Error(), fmt.Sprintf(messageFormatRegistryReturnedVersionWithMismatchingName, version)) {
 		t.Fatalf("expected cache version name mismatch error, got %v", err)
 	}
 	if deleted {
@@ -437,7 +437,7 @@ func TestDeleteIfUnchanged_VersionTagsMismatch_ReturnError(t *testing.T) {
 
 	deleted, err := cleaner.deleteIfUnchanged(context.Background(), version, now)
 
-	if err == nil || !strings.Contains(err.Error(), fmt.Sprintf(messageFormatRegistryReturnedVersionWithMismatchingTag, version.Name, version.Version)) {
+	if err == nil || !strings.Contains(err.Error(), fmt.Sprintf(messageFormatRegistryReturnedVersionWithMismatchingTag, version)) {
 		t.Fatalf("expected cache version tag mismatch error, got %v", err)
 	}
 	if deleted {
@@ -589,7 +589,7 @@ func TestDeleteIfUnchanged_VersionCouldNotBeDeleted_ReturnError(t *testing.T) {
 
 	deleted, err := cleaner.deleteIfUnchanged(context.Background(), version, now)
 
-	if err == nil || !strings.Contains(err.Error(), fmt.Sprintf(messageFormatCouldNotDeleteVersion, version.Name, version.Version)) {
+	if err == nil || !strings.Contains(err.Error(), fmt.Sprintf(messageFormatCouldNotDeleteVersion, version)) {
 		t.Fatalf("expected version delete error, got %v", err)
 	}
 	if deleted {
