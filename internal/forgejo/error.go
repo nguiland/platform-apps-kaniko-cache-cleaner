@@ -5,16 +5,16 @@ import (
 	"fmt"
 )
 
-type APIError struct {
+type HTTPError struct {
 	StatusCode int
 	Message    string
 }
 
-func (e *APIError) Error() string {
-	return fmt.Sprintf("registry API returned HTTP %d: %s", e.StatusCode, e.Message)
+func (e *HTTPError) Error() string {
+	return fmt.Sprintf("HTTP %d: %s", e.StatusCode, e.Message)
 }
 
 func isStatus(err error, status int) bool {
-	var apiErr *APIError
-	return errors.As(err, &apiErr) && apiErr.StatusCode == status
+	var httpErr *HTTPError
+	return errors.As(err, &httpErr) && httpErr.StatusCode == status
 }

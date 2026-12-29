@@ -26,7 +26,7 @@ func (c *Cleaner) do(ctx context.Context, method, path string, result any) (http
 		return nil, fmt.Errorf("could not read registry response: %w", err)
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return nil, &APIError{StatusCode: resp.StatusCode, Message: strings.TrimSpace(string(data))}
+		return nil, &HTTPError{StatusCode: resp.StatusCode, Message: strings.TrimSpace(string(data))}
 	}
 	if result != nil && len(data) > 0 {
 		if err := json.Unmarshal(data, result); err != nil {
