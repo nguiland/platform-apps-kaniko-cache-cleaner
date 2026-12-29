@@ -18,7 +18,7 @@ func main() {
 
 	scope, deleted, err := run(config.New, factory.New)
 	if err != nil {
-		logger.Error(errorMessage, errorKey, err)
+		logger.Error(messageErrorHasOccurred, logEntryKeyError, err)
 		os.Exit(1)
 	}
 

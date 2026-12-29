@@ -200,9 +200,9 @@ func TestMain_RegistryReturnsError_ExitWithError(t *testing.T) {
 	testutils.AssertJSON(
 		t,
 		stderr,
-		testutils.NewJSONEqualArgs(slog.MessageKey, errorMessage),
+		testutils.NewJSONEqualArgs(slog.MessageKey, messageErrorHasOccurred),
 		testutils.NewJSONEqualArgs(slog.LevelKey, slog.LevelError.String()),
-		testutils.NewJSONStringContainsArgs(errorKey, registryErrorMessage),
+		testutils.NewJSONStringContainsArgs(logEntryKeyError, registryErrorMessage),
 	)
 }
 

@@ -1,8 +1,7 @@
 package main
 
 const (
-	errorMessage = "An error has occurred"
-	errorKey     = "error"
+	messageErrorHasOccurred = "An error has occurred"
 )
 
 const (
@@ -10,5 +9,6 @@ const (
 )
 
 const (
+	logEntryKeyError = "error"
 	logEntryKeyScope = "scope"
 )
