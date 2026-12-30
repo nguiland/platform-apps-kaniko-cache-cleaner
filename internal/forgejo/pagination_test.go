@@ -2,17 +2,39 @@ package forgejo
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strconv"
+	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/nguiland/go-libs-commons/stringutils"
 	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/cleaner"
+	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/config"
 	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/testutils"
 )
+
+func TestListAll_URLIsInvalid_ReturnError(t *testing.T) {
+	var requests atomic.Int32
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests.Add(1)
+	}))
+	defer server.Close()
+
+	cleaner := newFakeCleaner(t, time.Hour, server.URL, fakeOwner)
+
+	_, err := listAll[packageVersion](context.Background(), cleaner, "http://[::1")
+
+	testutils.AssertError(t, err)
+	testutils.AssertContains(t, err.Error(), messageCouldNotBuildRegistryPaginationPath)
+	testutils.AssertEqual(t, requests.Load(), 0)
+}
 
 func TestListAll_NextLinkIsPresent_FetchAllPagesWithAuthentication(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -41,8 +63,10 @@ func TestListAll_NextLinkIsPresent_FetchAllPagesWithAuthentication(t *testing.T)
 }
 
 func TestListAll_NextLinkDoesNotAdvance_ReturnError(t *testing.T) {
+	const page = 1
+
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set(headerNameLink, fakeNextLinkRelation(t, "1"))
+		w.Header().Set(headerNameLink, fakeNextLinkRelation(t, strconv.Itoa(page)))
 		fmt.Fprint(w, `[]`)
 	}))
 	defer server.Close()
@@ -50,7 +74,7 @@ func TestListAll_NextLinkDoesNotAdvance_ReturnError(t *testing.T) {
 	_, err := fakeListAll(t, server.URL)
 
 	testutils.AssertError(t, err)
-	testutils.AssertContains(t, err.Error(), "after page 1")
+	testutils.AssertEqual(t, err.Error(), fmt.Sprintf(messageFormatRegistryPaginationNextPageLinkPointsToWrongPage, page, page))
 }
 
 func TestListAll_NextLinkHasInvalidPage_ReturnError(t *testing.T) {
@@ -64,7 +88,89 @@ func TestListAll_NextLinkHasInvalidPage_ReturnError(t *testing.T) {
 	_, err := fakeListAll(t, server.URL)
 
 	testutils.AssertError(t, err)
-	testutils.AssertContains(t, err.Error(), fmt.Sprintf(messageFormatInvalidNextPageLinkPageNumber, fakePageURL(t, page)))
+
+	errorMessage := err.Error()
+
+	testutils.AssertContains(t, errorMessage, fmt.Sprintf(messageFormatInvalidNextPageLinkPageNumber, fakePageURL(t, page)))
+	testutils.AssertContains(t, errorMessage, messageCouldNotReadRegistryPaginationLink)
+}
+
+func TestListAll_TotalCountIsInvalid_ReturnError(t *testing.T) {
+	const totalCount = "x"
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set(headerNameXTotalCount, totalCount)
+		fmt.Fprint(w, `[]`)
+	}))
+	defer server.Close()
+
+	_, err := fakeListAll(t, server.URL)
+
+	testutils.AssertError(t, err)
+	testutils.AssertContains(t, err.Error(), fmt.Sprintf(messageFormatRegistryReturnedInvalidHeaderValue, headerNameXTotalCount, totalCount))
+}
+
+func TestListAll_RetrievedPackageVersionCountIsLessThanTotalCountButCurrentPageIsEmpty_ReturnError(t *testing.T) {
+	cachePath := fmt.Sprintf("%s/%s", fakeOwner, config.CacheName)
+
+	now := time.Now().UTC()
+
+	page1 := []packageVersion{
+		newFakePackageVersion(1, cachePath, strings.Repeat("a", 64), now.Add(-4*time.Hour)),
+		newFakePackageVersion(2, cachePath, strings.Repeat("b", 64), now.Add(-3*time.Hour)),
+		newFakePackageVersion(3, cachePath, strings.Repeat("c", 64), now.Add(-2*time.Hour)),
+	}
+	page2 := []packageVersion{}
+	page3 := []packageVersion{
+		newFakePackageVersion(4, cachePath, strings.Repeat("d", 64), now.Add(time.Hour)),
+	}
+
+	pagesByNumber := map[string][]packageVersion{
+		"1": page1,
+		"2": page2,
+		"3": page3,
+	}
+
+	// This test relies on the number of items retrieved so far
+	// being less than the total number of items reported by the
+	// server in the X-Total-Count header. So, add 1 to the total
+	// number of page items to ensure this condition is met.
+	totalCount := len(page1) + len(page2) + len(page3) + 1
+
+	var retrievedPackageVersions []packageVersion
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set(headerNameXTotalCount, strconv.Itoa(totalCount))
+
+		pageNumber := r.URL.Query().Get(queryParameterPage)
+
+		page := pagesByNumber[pageNumber]
+		retrievedPackageVersions = append(retrievedPackageVersions, page...)
+
+		encoder := json.NewEncoder(w)
+
+		_ = encoder.Encode(page)
+	}))
+	defer server.Close()
+
+	_, err := fakeListAll(t, server.URL)
+
+	testutils.AssertError(t, err)
+	testutils.AssertEqual(t, err.Error(), fmt.Sprintf(messageFormatRegistryReportedCacheVersionsButPageIsEmpty, totalCount, 2))
+
+	testutils.AssertEqual(t, len(retrievedPackageVersions), len(page1))
+
+	for _, packageVersion := range page1 {
+		t.Run(packageVersion.Version, func(t *testing.T) {
+			testutils.AssertTrue(t, slices.Contains(retrievedPackageVersions, packageVersion))
+		})
+	}
+
+	for _, packageVersion := range page3 {
+		t.Run(packageVersion.Version, func(t *testing.T) {
+			testutils.AssertFalse(t, slices.Contains(retrievedPackageVersions, packageVersion))
+		})
+	}
 }
 
 func TestParseTotalCount_HeaderIsMissing_ReturnZero(t *testing.T) {

@@ -20,6 +20,9 @@ const (
 
 const (
 	messagePackageOwnerMustNotBeEmpty = "package owner must not be empty"
+
+	messageCouldNotBuildRegistryPaginationPath = "could not build registry pagination path"
+	messageCouldNotReadRegistryPaginationLink  = "could not read registry pagination link"
 )
 
 const (
@@ -37,6 +40,10 @@ const (
 	messageFormatRegistryReturnedVersionWithMismatchingTag  = "registry returned a cache version with a mismatching tag for %s"
 	messageFormatRegistryReturnedInvalidHeaderValue         = "registry returned an invalid value for %s: %s"
 	messageFormatRegistryReturnedNegativeHeaderValue        = "registry returned a negative value for %s: %d"
+
+	messageFormatRegistryPaginationNextPageLinkPointsToWrongPage = "registry pagination link points to page %d after page %d"
+
+	messageFormatRegistryReportedCacheVersionsButPageIsEmpty = "registry reported %d cache versions but page %d is empty"
 )
 
 const (

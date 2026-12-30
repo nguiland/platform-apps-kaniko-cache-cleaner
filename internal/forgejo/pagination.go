@@ -19,7 +19,7 @@ func listAll[T any](ctx context.Context, c *Cleaner, path string) ([]T, error) {
 	for {
 		pagePath, err := pathForPage(path, page)
 		if err != nil {
-			return nil, fmt.Errorf("could not build registry pagination path: %w", err)
+			return nil, errorutils.Wrap(messageCouldNotBuildRegistryPaginationPath, err)
 		}
 		var items []T
 		headers, err := c.do(ctx, http.MethodGet, pagePath, &items)
@@ -30,11 +30,11 @@ func listAll[T any](ctx context.Context, c *Cleaner, path string) ([]T, error) {
 
 		nextPage, hasNextPage, err := nextPageNumber(headers.Get(headerNameLink))
 		if err != nil {
-			return nil, fmt.Errorf("could not read registry pagination link: %w", err)
+			return nil, errorutils.Wrap(messageCouldNotReadRegistryPaginationLink, err)
 		}
 		if hasNextPage {
 			if nextPage <= page {
-				return nil, fmt.Errorf("registry pagination link points to page %d after page %d", nextPage, page)
+				return nil, fmt.Errorf(messageFormatRegistryPaginationNextPageLinkPointsToWrongPage, nextPage, page)
 			}
 			page = nextPage
 			continue
@@ -48,7 +48,7 @@ func listAll[T any](ctx context.Context, c *Cleaner, path string) ([]T, error) {
 			return allItems, nil
 		}
 		if len(items) == 0 {
-			return nil, fmt.Errorf("registry reported %d items but returned an empty page %d", total, page)
+			return nil, fmt.Errorf(messageFormatRegistryReportedCacheVersionsButPageIsEmpty, total, page)
 		}
 		page++
 	}
