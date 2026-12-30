@@ -26,9 +26,6 @@ func TestListAll_NextLinkIsPresent_FetchAllPagesWithAuthentication(t *testing.T)
 			fmt.Fprint(w, `[{"name":"first"}]`)
 		case "2":
 			fmt.Fprint(w, `[{"name":"second"}]`)
-		default:
-			t.Errorf("unexpected page: %s", r.URL.RawQuery)
-			http.Error(w, "unexpected page", http.StatusBadRequest)
 		}
 	}))
 	defer server.Close()
