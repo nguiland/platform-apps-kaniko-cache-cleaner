@@ -5,10 +5,12 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/nguiland/go-libs-commons/stringutils"
 	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/cleaner"
 )
 
@@ -64,6 +66,148 @@ func TestListAll_NextLinkHasInvalidPage_ReturnError(t *testing.T) {
 	_, err := fakeListAll(t, server.URL)
 	if err == nil || !strings.Contains(err.Error(), fmt.Sprintf(messageFormatInvalidNextPageLinkPageNumber, fakePageURL(t, page))) {
 		t.Fatalf("expected invalid next-page error, got %v", err)
+	}
+}
+
+func TestParseTotalCount_HeaderIsMissing_ReturnZero(t *testing.T) {
+	header := http.Header{}
+
+	got, err := parseTotalCount(header)
+
+	if err != nil {
+		t.Fatalf("parseTotalCount() returned unexpected error: %v", err)
+	}
+
+	if got != 0 {
+		t.Errorf("parseTotalCount() = %d, want %d", got, 0)
+	}
+}
+
+func TestParseTotalCount_HeaderValueIsBlank_ReturnZero(t *testing.T) {
+	tests := []struct {
+		name       string
+		totalCount string
+	}{
+		{
+			name:       "blank",
+			totalCount: stringutils.Empty,
+		},
+		{
+			name:       "space",
+			totalCount: " ",
+		},
+		{
+			name:       "tab",
+			totalCount: "\t",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			header := http.Header{
+				headerNameXTotalCount: {tt.totalCount},
+			}
+
+			got, err := parseTotalCount(header)
+
+			if err != nil {
+				t.Fatalf("parseTotalCount() returned unexpected error: %v", err)
+			}
+
+			if got != 0 {
+				t.Errorf("parseTotalCount() = %d, want %d", got, 0)
+			}
+		})
+	}
+}
+
+func TestParseTotalCount_HeaderValueIsInvalid_ReturnError(t *testing.T) {
+	const value = "5x"
+
+	header := http.Header{
+		headerNameXTotalCount: {value},
+	}
+
+	got, err := parseTotalCount(header)
+
+	if err == nil {
+		t.Fatal("parseTotalCount() returned no error, want error")
+	}
+
+	wantError := fmt.Sprintf(messageFormatRegistryReturnedInvalidHeaderValue, headerNameXTotalCount, value)
+	if got := err.Error(); !strings.Contains(got, wantError) {
+		t.Errorf("parseTotalCount() error = %v, want an error containing %q", err, wantError)
+	}
+
+	if got != 0 {
+		t.Errorf("parseTotalCount() = %d, want %d", got, 0)
+	}
+}
+
+func TestParseTotalCount_HeaderValueIsNegative_ReturnError(t *testing.T) {
+	const totalCount = -5
+
+	value := strconv.Itoa(totalCount)
+
+	header := http.Header{
+		headerNameXTotalCount: {value},
+	}
+
+	got, err := parseTotalCount(header)
+
+	if err == nil {
+		t.Fatal("parseTotalCount() returned no error, want error")
+	}
+
+	wantError := fmt.Sprintf(messageFormatRegistryReturnedNegativeHeaderValue, headerNameXTotalCount, totalCount)
+	if got := err.Error(); !strings.Contains(got, wantError) {
+		t.Errorf("parseTotalCount() error = %v, want an error containing %q", err, wantError)
+	}
+
+	if got != 0 {
+		t.Errorf("parseTotalCount() = %d, want %d", got, 0)
+	}
+}
+
+func TestParseTotalCount_HeaderValueIsNonNegative_ReturnTotal(t *testing.T) {
+	tests := []struct {
+		name       string
+		totalCount string
+		want       int
+	}{
+		{
+			name:       "zero",
+			totalCount: "0",
+			want:       0,
+		},
+		{
+			name:       "five",
+			totalCount: "5",
+			want:       5,
+		},
+		{
+			name:       "surrounding spaces",
+			totalCount: " 5 ",
+			want:       5,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			header := http.Header{
+				headerNameXTotalCount: {tt.totalCount},
+			}
+
+			got, err := parseTotalCount(header)
+
+			if err != nil {
+				t.Fatalf("parseTotalCount() returned unexpected error: %v", err)
+			}
+
+			if got != tt.want {
+				t.Errorf("parseTotalCount() = %d, want %d", got, tt.want)
+			}
+		})
 	}
 }
 

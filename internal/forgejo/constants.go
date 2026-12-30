@@ -35,6 +35,8 @@ const (
 	messageFormatRegistryReturnedInvalidCacheVersion        = "registry returned an invalid cache version for %s"
 	messageFormatRegistryReturnedVersionWithMismatchingName = "registry returned a cache version with a mismatching name for %s"
 	messageFormatRegistryReturnedVersionWithMismatchingTag  = "registry returned a cache version with a mismatching tag for %s"
+	messageFormatRegistryReturnedInvalidHeaderValue         = "registry returned an invalid value for %s: %s"
+	messageFormatRegistryReturnedNegativeHeaderValue        = "registry returned a negative value for %s: %d"
 )
 
 const (

@@ -8,6 +8,9 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/nguiland/go-libs-commons/stringutils"
+	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/errorutils"
 )
 
 func listAll[T any](ctx context.Context, c *Cleaner, path string) ([]T, error) {
@@ -37,16 +40,9 @@ func listAll[T any](ctx context.Context, c *Cleaner, path string) ([]T, error) {
 			continue
 		}
 
-		totalCount := headers.Get(headerNameXTotalCount)
-		if totalCount == "" {
-			return allItems, nil
-		}
-		total, err := strconv.Atoi(totalCount)
+		total, err := parseTotalCount(headers)
 		if err != nil {
-			return nil, fmt.Errorf("registry returned invalid %s %s: %w", headerNameXTotalCount, totalCount, err)
-		}
-		if total < 0 {
-			return nil, fmt.Errorf("registry returned a negative %s: %d", headerNameXTotalCount, total)
+			return nil, err
 		}
 		if len(allItems) >= total {
 			return allItems, nil
@@ -106,4 +102,19 @@ func pageNumberFromLink(link string) (int, error) {
 		return 0, fmt.Errorf(messageFormatInvalidNextPageLinkPageNumber, linkURL)
 	}
 	return page, nil
+}
+
+func parseTotalCount(header http.Header) (int, error) {
+	value := strings.TrimSpace(header.Get(headerNameXTotalCount))
+	if stringutils.IsEmpty(value) {
+		return 0, nil
+	}
+	total, err := strconv.Atoi(value)
+	if err != nil {
+		return 0, errorutils.Wrap(fmt.Sprintf(messageFormatRegistryReturnedInvalidHeaderValue, headerNameXTotalCount, value), err)
+	}
+	if total < 0 {
+		return 0, fmt.Errorf(messageFormatRegistryReturnedNegativeHeaderValue, headerNameXTotalCount, total)
+	}
+	return total, nil
 }
