@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/errorutils"
+	httperrors "github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/errorutils/http"
 )
 
 // Clean removes old Kaniko cache versions owned by one organization.
@@ -58,7 +59,7 @@ func (c *Cleaner) deleteIfUnchanged(ctx context.Context, version packageVersion,
 	versionPath := containerPackageVersionPath(c.config.owner, version)
 	var current packageVersion
 	if err := c.get(ctx, versionPath, &current); err != nil {
-		if errorutils.IsStatus(err, 404) {
+		if httperrors.IsStatus(err, 404) {
 			return false, nil
 		}
 		return false, errorutils.Wrap(fmt.Sprintf(messageFormatCouldNotInspectCacheVersion, version), err)
@@ -82,7 +83,7 @@ func (c *Cleaner) deleteIfUnchanged(ctx context.Context, version packageVersion,
 		return false, nil
 	}
 	if err := c.delete(ctx, versionPath); err != nil {
-		if errorutils.IsStatus(err, 404) {
+		if httperrors.IsStatus(err, 404) {
 			return false, nil
 		}
 		return false, errorutils.Wrap(fmt.Sprintf(messageFormatCouldNotDeleteVersion, version), err)
