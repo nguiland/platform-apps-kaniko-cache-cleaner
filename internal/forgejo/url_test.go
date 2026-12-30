@@ -1,6 +1,10 @@
 package forgejo
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/testutils"
+)
 
 func TestEscape_ValueContainsReservedCharacters_EscapeValue(t *testing.T) {
 	const value = "tenant name"
@@ -9,7 +13,5 @@ func TestEscape_ValueContainsReservedCharacters_EscapeValue(t *testing.T) {
 
 	want := "tenant%20name"
 
-	if got != want {
-		t.Errorf("escape() = %q, want %q", got, want)
-	}
+	testutils.AssertEqual(t, got, want)
 }

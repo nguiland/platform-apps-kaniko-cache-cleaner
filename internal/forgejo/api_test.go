@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/config"
+	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/testutils"
 )
 
 func TestPackagesPath_OwnerContainsSpecialCharacters_ReturnEscapedPath(t *testing.T) {
@@ -18,9 +19,7 @@ func TestPackagesPath_OwnerContainsSpecialCharacters_ReturnEscapedPath(t *testin
 		"tenant%20name",
 	)
 
-	if got != want {
-		t.Errorf("packagesPath() = %q, want %q", got, want)
-	}
+	testutils.AssertEqual(t, got, want)
 }
 
 func TestContainerPackagesPath_OwnerContainsSpecialCharacters_ReturnEscapedPath(t *testing.T) {
@@ -39,9 +38,7 @@ func TestContainerPackagesPath_OwnerContainsSpecialCharacters_ReturnEscapedPath(
 		pageSize,
 	)
 
-	if got != want {
-		t.Errorf("containerPackagesPath() = %q, want %q", got, want)
-	}
+	testutils.AssertEqual(t, got, want)
 }
 
 func TestContainerPackageVersionPath_OwnerAndVersionContainSpecialCharacters_ReturnEscapedPath(t *testing.T) {
@@ -59,7 +56,5 @@ func TestContainerPackageVersionPath_OwnerAndVersionContainSpecialCharacters_Ret
 		"some%20tag",
 	)
 
-	if got != want {
-		t.Errorf("containerPackageVersionPath() = %q, want %q", got, want)
-	}
+	testutils.AssertEqual(t, got, want)
 }

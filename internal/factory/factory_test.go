@@ -2,13 +2,13 @@ package factory
 
 import (
 	"fmt"
-	"strings"
 	"testing"
 	"time"
 
 	"github.com/nguiland/go-libs-commons/stringutils"
 	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/config"
 	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/forgejo"
+	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/testutils"
 )
 
 func TestNew_BackendIsEmptyOrForgejo_SelectForgejo(t *testing.T) {
@@ -24,12 +24,13 @@ func TestNew_BackendIsEmptyOrForgejo_SelectForgejo(t *testing.T) {
 		}
 		t.Run("backend="+backend, func(t *testing.T) {
 			c, err := New(cfg)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if _, ok := c.(*forgejo.Cleaner); !ok {
-				t.Fatalf("unexpected cleaner: %T", c)
-			}
+
+			testutils.AssertNoError(t, err)
+			testutils.AssertNotNil(t, c)
+
+			_, ok := c.(*forgejo.Cleaner)
+
+			testutils.AssertTrue(t, ok)
 		})
 	}
 }
@@ -40,9 +41,9 @@ func TestNew_BackendIsUnsupported_ReturnError(t *testing.T) {
 		Retention:       time.Hour,
 	}
 	_, err := New(cfg)
-	if err == nil || !strings.Contains(err.Error(), fmt.Sprintf(messageFormatUnsupportedRegistry, cfg.RegistryBackend)) {
-		t.Fatalf("expected unsupported backend error, got %v", err)
-	}
+
+	testutils.AssertError(t, err)
+	testutils.AssertContains(t, err.Error(), fmt.Sprintf(messageFormatUnsupportedRegistry, cfg.RegistryBackend))
 }
 
 func TestNew_ForgejoConfigIsInvalid_ReturnError(t *testing.T) {
@@ -53,7 +54,5 @@ func TestNew_ForgejoConfigIsInvalid_ReturnError(t *testing.T) {
 		Retention:       time.Hour,
 	}
 	_, err := New(cfg)
-	if err == nil {
-		t.Fatal("New() returned no error, want error")
-	}
+	testutils.AssertError(t, err)
 }

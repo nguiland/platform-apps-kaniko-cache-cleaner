@@ -3,6 +3,8 @@ package errorutils
 import (
 	"errors"
 	"testing"
+
+	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/testutils"
 )
 
 func TestWrap_FormatAndErrorAreGiven_ReturnWrappedError(t *testing.T) {
@@ -12,17 +14,11 @@ func TestWrap_FormatAndErrorAreGiven_ReturnWrappedError(t *testing.T) {
 
 	err := Wrap(message, sentinelErr)
 
-	if err == nil {
-		t.Fatal("wrapError() returned no error, want error")
-	}
+	testutils.AssertError(t, err)
 
-	if !errors.Is(err, sentinelErr) {
-		t.Errorf("wrapError() returned error %v, want error wrapping %v", err, sentinelErr)
-	}
+	testutils.AssertTrue(t, errors.Is(err, sentinelErr))
 
 	want := message + ": " + sentinelErr.Error()
 
-	if got := err.Error(); got != want {
-		t.Errorf("wrapError() returned unexpected error: got %q, want %q", got, want)
-	}
+	testutils.AssertEqual(t, err.Error(), want)
 }

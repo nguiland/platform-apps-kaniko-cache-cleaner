@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/cleaner"
+	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/testutils"
 )
 
 func TestNew_ConfigAndPolicyAreProvided_ReturnCleaner(t *testing.T) {
@@ -13,24 +14,10 @@ func TestNew_ConfigAndPolicyAreProvided_ReturnCleaner(t *testing.T) {
 	cfg := newFakeConfig(t, "https://forgejo.example/")
 
 	got := New(policy, cfg)
-	if got == nil {
-		t.Fatal("New() returned nil cleaner")
-	}
 
-	if got.config != cfg {
-		t.Errorf("New() config = %#v, want %#v", got.config, cfg)
-	}
-
-	if got.policy != policy {
-		t.Errorf("New() policy = %#v, want %#v", got.policy, policy)
-	}
-
-	if got.http == nil {
-		t.Fatal("New() returned cleaner with nil HTTP client")
-	}
-
-	wantTimeout := cfg.requestTimeout
-	if got.http.Timeout != wantTimeout {
-		t.Errorf("New() HTTP client timeout = %v, want %v", got.http.Timeout, wantTimeout)
-	}
+	testutils.AssertNotNil(t, got)
+	testutils.AssertEqual(t, got.config, cfg)
+	testutils.AssertEqual(t, got.policy, policy)
+	testutils.AssertNotNil(t, got.http)
+	testutils.AssertEqual(t, got.http.Timeout, cfg.requestTimeout)
 }

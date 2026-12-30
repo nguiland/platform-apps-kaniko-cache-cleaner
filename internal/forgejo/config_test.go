@@ -4,11 +4,11 @@ import (
 	"fmt"
 	"net/url"
 	"strconv"
-	"strings"
 	"testing"
 	"time"
 
 	"github.com/nguiland/go-libs-commons/stringutils"
+	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/testutils"
 )
 
 func TestNewConfig_EnvironmentVariablesAreValid_ReturnConfig(t *testing.T) {
@@ -21,9 +21,8 @@ func TestNewConfig_EnvironmentVariablesAreValid_ReturnConfig(t *testing.T) {
 	t.Setenv(EnvVarRequestTimeoutSeconds, strconv.Itoa(5))
 
 	got, err := NewConfig()
-	if err != nil {
-		t.Fatalf("NewConfig() returned unexpected error: %v", err)
-	}
+
+	testutils.AssertNoError(t, err)
 
 	want := Config{
 		baseURL:        "https://forgejo.example/",
@@ -33,9 +32,7 @@ func TestNewConfig_EnvironmentVariablesAreValid_ReturnConfig(t *testing.T) {
 		requestTimeout: time.Duration(seconds) * time.Second,
 	}
 
-	if got != want {
-		t.Errorf("NewConfig() = %#v, want %#v", got, want)
-	}
+	testutils.AssertEqual(t, got, want)
 }
 
 func TestNewConfig_EnvironmentVariableIsInvalid_ReturnError(t *testing.T) {
@@ -95,21 +92,15 @@ func TestNewConfig_EnvironmentVariableIsInvalid_ReturnError(t *testing.T) {
 			t.Setenv(tt.key, tt.value)
 
 			_, err := NewConfig()
-			if err == nil {
-				t.Fatalf("NewConfig() returned no error, want error containing %s", tt.wantError)
-			}
 
-			if !strings.Contains(err.Error(), tt.wantError) {
-				t.Errorf("NewConfig() error = %v, want error containing %s", err, tt.wantError)
-			}
+			testutils.AssertError(t, err)
+			testutils.AssertContains(t, err.Error(), tt.wantError)
 		})
 	}
 }
 
 func TestIsValidBaseURL_URLIsNil_ReturnFalse(t *testing.T) {
-	if isValidBaseURL(nil) {
-		t.Error("isValidBaseURL(nil) = true, want false")
-	}
+	testutils.AssertFalse(t, isValidBaseURL(nil))
 }
 
 func TestIsValidBaseURL_URLIsValid_ReturnTrue(t *testing.T) {
@@ -146,13 +137,9 @@ func TestIsValidBaseURL_URLIsValid_ReturnTrue(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			parsed, err := url.Parse(tt.value)
-			if err != nil {
-				t.Fatalf("url.Parse(%s) returned unexpected error: %v", tt.value, err)
-			}
 
-			if !isValidBaseURL(parsed) {
-				t.Errorf("isValidBaseURL(%s) = false, want true", tt.value)
-			}
+			testutils.AssertNoError(t, err)
+			testutils.AssertTrue(t, isValidBaseURL(parsed))
 		})
 	}
 }
@@ -215,13 +202,9 @@ func TestIsValidBaseURL_URLIsInvalid_ReturnFalse(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			parsed, err := url.Parse(tt.value)
-			if err != nil {
-				t.Fatalf("url.Parse(%s) returned unexpected error: %v", tt.value, err)
-			}
 
-			if isValidBaseURL(parsed) {
-				t.Errorf("isValidBaseURL(%s) = true, want false", tt.value)
-			}
+			testutils.AssertNoError(t, err)
+			testutils.AssertFalse(t, isValidBaseURL(parsed))
 		})
 	}
 }
@@ -230,43 +213,33 @@ func TestRequestTimeout_EnvironmentVariableIsEmpty_ReturnDefaultDuration(t *test
 	t.Setenv(EnvVarRequestTimeoutSeconds, stringutils.Empty)
 
 	got, err := requestTimeout()
-	if err != nil {
-		t.Fatalf("requestTimeout() returned unexpected error: %v", err)
-	}
+
+	testutils.AssertNoError(t, err)
 
 	want := time.Duration(DefaultRequestTimeoutSeconds) * time.Second
 
-	if got != want {
-		t.Errorf("requestTimeout() = %v, want %v", got, want)
-	}
+	testutils.AssertEqual(t, got, want)
 }
 
 func TestRequestTimeout_EnvironmentVariableIsValid_ReturnDuration(t *testing.T) {
 	t.Setenv(EnvVarRequestTimeoutSeconds, "10")
 
 	got, err := requestTimeout()
-	if err != nil {
-		t.Fatalf("requestTimeout() returned unexpected error: %v", err)
-	}
+
+	testutils.AssertNoError(t, err)
 
 	want := 10 * time.Second
 
-	if got != want {
-		t.Errorf("requestTimeout() = %v, want %v", got, want)
-	}
+	testutils.AssertEqual(t, got, want)
 }
 
 func TestRequestTimeout_EnvironmentVariableIsInvalid_ReturnError(t *testing.T) {
 	t.Setenv(EnvVarRequestTimeoutSeconds, "abc")
 
 	_, err := requestTimeout()
-	if err == nil {
-		t.Fatal("requestTimeout() returned no error, want error")
-	}
 
-	if !strings.Contains(err.Error(), EnvVarRequestTimeoutSeconds) {
-		t.Errorf("requestTimeout() error = %v, want error containing %s", err, EnvVarRequestTimeoutSeconds)
-	}
+	testutils.AssertError(t, err)
+	testutils.AssertContains(t, err.Error(), EnvVarRequestTimeoutSeconds)
 }
 
 func setValidEnvironment(t *testing.T) {

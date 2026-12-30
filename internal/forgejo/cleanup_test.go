@@ -15,6 +15,7 @@ import (
 
 	"github.com/nguiland/go-libs-commons/stringutils"
 	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/config"
+	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/testutils"
 )
 
 func TestClean_OwnerIsBlank_ReturnError(t *testing.T) {
@@ -31,17 +32,9 @@ func TestClean_OwnerIsBlank_ReturnError(t *testing.T) {
 
 	_, err := cleaner.Clean(context.Background(), time.Now().UTC())
 
-	if err == nil {
-		t.Fatal("Clean() returned no error, want error")
-	}
-
-	if got := err.Error(); got != messagePackageOwnerMustNotBeEmpty {
-		t.Errorf("Clean() returned unexpected error %v, want %s", err, messagePackageOwnerMustNotBeEmpty)
-	}
-
-	if got := requests.Load(); got != 0 {
-		t.Fatalf("unexpected request count: got %d, want 0", got)
-	}
+	testutils.AssertError(t, err)
+	testutils.AssertEqual(t, err.Error(), messagePackageOwnerMustNotBeEmpty)
+	testutils.AssertEqual(t, requests.Load(), 0)
 }
 
 func TestClean_RegistryReturnsError_ReturnError(t *testing.T) {
@@ -60,19 +53,13 @@ func TestClean_RegistryReturnsError_ReturnError(t *testing.T) {
 
 	_, err := cleaner.Clean(context.Background(), time.Now().UTC())
 
-	if err == nil {
-		t.Fatal("Clean() returned no error, want error")
-	}
+	testutils.AssertError(t, err)
 
 	wantErr := fmt.Sprintf(messageFormatCouldNotListOwnerPackages, fakeOwner)
 
-	if got := err.Error(); !strings.Contains(got, wantErr) {
-		t.Errorf("Clean() returned unexpected error %v, want error containing %q", err, wantErr)
-	}
-
-	if got := requests.Load(); got != 1 {
-		t.Errorf("unexpected request count: got %d, want 1", got)
-	}
+	testutils.AssertError(t, err)
+	testutils.AssertContains(t, err.Error(), wantErr)
+	testutils.AssertEqual(t, requests.Load(), 1)
 }
 
 func TestClean_ExpiredAndUnexpiredVersionsExist_DeleteOnlyExpiredVersions(t *testing.T) {
@@ -110,9 +97,10 @@ func TestClean_ExpiredAndUnexpiredVersionsExist_DeleteOnlyExpiredVersions(t *tes
 		if r.URL.Path == packagesPath(fakeOwner) {
 			w.Header().Set(headerNameXTotalCount, strconv.Itoa(versionCount))
 			query := r.URL.Query()
-			if err := encoder.Encode(pagesByNumber[query.Get(queryParameterPage)]); err != nil {
-				t.Error(err)
-			}
+			err := encoder.Encode(pagesByNumber[query.Get(queryParameterPage)])
+
+			testutils.AssertNoError(t, err)
+
 			return
 		}
 		switch {
@@ -130,25 +118,33 @@ func TestClean_ExpiredAndUnexpiredVersionsExist_DeleteOnlyExpiredVersions(t *tes
 	cleaner := newFakeCleaner(t, retentionDays*24*time.Hour, server.URL, fakeOwner)
 
 	count, err := cleaner.Clean(context.Background(), now)
-	if err != nil {
-		t.Fatal(err)
+
+	testutils.AssertNoError(t, err)
+	testutils.AssertEqual(t, count, 2)
+	testutils.AssertEqual(t, count, len(deletedPaths))
+
+	tests := []struct {
+		name   string
+		suffix string
+	}{
+		{
+			name:   "twoDaysBeforeCutoffTag",
+			suffix: "/" + twoDaysBeforeCutoffTag,
+		},
+		{
+			name:   "oneDayBeforeCutoffTag",
+			suffix: "/" + oneDayBeforeCutoffTag,
+		},
 	}
 
-	if count != 2 || count != len(deletedPaths) {
-		t.Fatalf("expected %d versions to be deleted, got %d: %v", count, len(deletedPaths), deletedPaths)
-	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			found := slices.ContainsFunc(deletedPaths, func(path string) bool {
+				return strings.HasSuffix(path, tt.suffix)
+			})
 
-	wantDeletedSuffixes := []string{
-		"/" + twoDaysBeforeCutoffTag,
-		"/" + oneDayBeforeCutoffTag,
-	}
-	for _, suffix := range wantDeletedSuffixes {
-		found := slices.ContainsFunc(deletedPaths, func(path string) bool {
-			return strings.HasSuffix(path, suffix)
+			testutils.AssertTrue(t, found)
 		})
-		if !found {
-			t.Errorf("expected %s to be deleted, but it wasn't", suffix)
-		}
 	}
 }
 
@@ -167,9 +163,8 @@ func TestClean_VersionIDIsInvalid_ReturnError(t *testing.T) {
 
 	_, err := cleaner.Clean(context.Background(), time.Now().UTC())
 
-	if err == nil || !strings.Contains(err.Error(), fmt.Sprintf(messageFormatInvalidCacheVersionID, version)) {
-		t.Errorf("expected invalid ID error, got %v", err)
-	}
+	testutils.AssertError(t, err)
+	testutils.AssertContains(t, err.Error(), fmt.Sprintf(messageFormatInvalidCacheVersionID, version))
 }
 
 func TestCleanVersion_VersionTypeIsNotContainer_ReturnFalse(t *testing.T) {
@@ -187,9 +182,7 @@ func TestCleanVersion_VersionTypeIsNotContainer_ReturnFalse(t *testing.T) {
 
 	deleted, _ := cleaner.cleanVersion(context.Background(), version, now)
 
-	if deleted {
-		t.Errorf("cleanVersion() = %t, want %t", deleted, false)
-	}
+	testutils.AssertFalse(t, deleted)
 }
 
 func TestCleanVersion_IDIsInvalid_ReturnError(t *testing.T) {
@@ -206,12 +199,9 @@ func TestCleanVersion_IDIsInvalid_ReturnError(t *testing.T) {
 
 	deleted, err := cleaner.cleanVersion(context.Background(), version, now)
 
-	if err == nil || !strings.Contains(err.Error(), fmt.Sprintf(messageFormatInvalidCacheVersionID, version)) {
-		t.Fatalf("expected invalid ID error, got %v", err)
-	}
-	if deleted {
-		t.Errorf("cleanVersion() = %t, want %t", deleted, false)
-	}
+	testutils.AssertError(t, err)
+	testutils.AssertContains(t, err.Error(), fmt.Sprintf(messageFormatInvalidCacheVersionID, version))
+	testutils.AssertFalse(t, deleted)
 }
 
 func TestCleanVersion_CreationTimeIsInvalid_ReturnError(t *testing.T) {
@@ -226,12 +216,9 @@ func TestCleanVersion_CreationTimeIsInvalid_ReturnError(t *testing.T) {
 
 	deleted, err := cleaner.cleanVersion(context.Background(), version, time.Now().UTC())
 
-	if err == nil || !strings.Contains(err.Error(), fmt.Sprintf(messageFormatInvalidCacheVersionCreationTime, version)) {
-		t.Fatalf("expected invalid creation time error, got %v", err)
-	}
-	if deleted {
-		t.Errorf("cleanVersion() = %t, want %t", deleted, false)
-	}
+	testutils.AssertError(t, err)
+	testutils.AssertContains(t, err.Error(), fmt.Sprintf(messageFormatInvalidCacheVersionCreationTime, version))
+	testutils.AssertFalse(t, deleted)
 }
 
 func TestCleanVersion_VersionIsNotExpired_ReturnFalse(t *testing.T) {
@@ -248,12 +235,8 @@ func TestCleanVersion_VersionIsNotExpired_ReturnFalse(t *testing.T) {
 
 	deleted, err := cleaner.cleanVersion(context.Background(), version, now)
 
-	if err != nil {
-		t.Fatalf("cleanVersion() returned unexpected error: %v", err)
-	}
-	if deleted {
-		t.Errorf("cleanVersion() = %t, want %t", deleted, false)
-	}
+	testutils.AssertNoError(t, err)
+	testutils.AssertFalse(t, deleted)
 }
 
 func TestCleanVersion_VersionIsExpired_ReturnTrue(t *testing.T) {
@@ -272,12 +255,8 @@ func TestCleanVersion_VersionIsExpired_ReturnTrue(t *testing.T) {
 
 	deleted, err := cleaner.cleanVersion(context.Background(), version, now)
 
-	if err != nil {
-		t.Fatalf("cleanVersion() returned unexpected error: %v", err)
-	}
-	if !deleted {
-		t.Errorf("cleanVersion() = %t, want %t", deleted, true)
-	}
+	testutils.AssertNoError(t, err)
+	testutils.AssertTrue(t, deleted)
 }
 
 func TestDeleteIfUnchanged_VersionIsNotFound_ReturnFalse(t *testing.T) {
@@ -294,12 +273,8 @@ func TestDeleteIfUnchanged_VersionIsNotFound_ReturnFalse(t *testing.T) {
 
 	deleted, err := cleaner.deleteIfUnchanged(context.Background(), version, now)
 
-	if err != nil {
-		t.Fatalf("deleteIfUnchanged() returned unexpected error: %v", err)
-	}
-	if deleted {
-		t.Errorf("deleteIfUnchanged() = %t, want %t", deleted, false)
-	}
+	testutils.AssertNoError(t, err)
+	testutils.AssertFalse(t, deleted)
 }
 
 func TestDeleteIfUnchanged_RegistryReturnsError_ReturnError(t *testing.T) {
@@ -316,12 +291,9 @@ func TestDeleteIfUnchanged_RegistryReturnsError_ReturnError(t *testing.T) {
 
 	deleted, err := cleaner.deleteIfUnchanged(context.Background(), version, now)
 
-	if err == nil || !strings.Contains(err.Error(), fmt.Sprintf(messageFormatCouldNotInspectCacheVersion, version)) {
-		t.Errorf("expected cache version error, got %v", err)
-	}
-	if deleted {
-		t.Errorf("deleteIfUnchanged() = %t, want %t", deleted, false)
-	}
+	testutils.AssertError(t, err)
+	testutils.AssertContains(t, err.Error(), fmt.Sprintf(messageFormatCouldNotInspectCacheVersion, version))
+	testutils.AssertFalse(t, deleted)
 }
 
 func TestDeleteIfUnchanged_CurrentVersionIDIsInvalid_ReturnError(t *testing.T) {
@@ -340,12 +312,9 @@ func TestDeleteIfUnchanged_CurrentVersionIDIsInvalid_ReturnError(t *testing.T) {
 
 	deleted, err := cleaner.deleteIfUnchanged(context.Background(), version, now)
 
-	if err == nil || !strings.Contains(err.Error(), fmt.Sprintf(messageFormatInvalidCacheVersionID, current)) {
-		t.Fatalf("expected invalid ID error, got %v", err)
-	}
-	if deleted {
-		t.Errorf("cleanVersion() = %t, want %t", deleted, false)
-	}
+	testutils.AssertError(t, err)
+	testutils.AssertContains(t, err.Error(), fmt.Sprintf(messageFormatInvalidCacheVersionID, current))
+	testutils.AssertFalse(t, deleted)
 }
 
 func TestDeleteIfUnchanged_CurrentVersionCreationTimeIsInvalid_ReturnError(t *testing.T) {
@@ -364,12 +333,9 @@ func TestDeleteIfUnchanged_CurrentVersionCreationTimeIsInvalid_ReturnError(t *te
 
 	deleted, err := cleaner.deleteIfUnchanged(context.Background(), version, now)
 
-	if err == nil || !strings.Contains(err.Error(), fmt.Sprintf(messageFormatInvalidCacheVersionCreationTime, current)) {
-		t.Fatalf("expected invalid creation time error, got %v", err)
-	}
-	if deleted {
-		t.Errorf("cleanVersion() = %t, want %t", deleted, false)
-	}
+	testutils.AssertError(t, err)
+	testutils.AssertContains(t, err.Error(), fmt.Sprintf(messageFormatInvalidCacheVersionCreationTime, current))
+	testutils.AssertFalse(t, deleted)
 }
 
 func TestDeleteIfUnchanged_CureentVersionTypeIsNotContainer_ReturnError(t *testing.T) {
@@ -389,12 +355,9 @@ func TestDeleteIfUnchanged_CureentVersionTypeIsNotContainer_ReturnError(t *testi
 
 	deleted, err := cleaner.deleteIfUnchanged(context.Background(), version, now)
 
-	if err == nil || !strings.Contains(err.Error(), fmt.Sprintf(messageFormatRegistryReturnedInvalidCacheVersion, current)) {
-		t.Fatalf("expected invalid cache version error, got %v", err)
-	}
-	if deleted {
-		t.Errorf("deleteIfUnchanged() = %t, want %t", deleted, false)
-	}
+	testutils.AssertError(t, err)
+	testutils.AssertContains(t, err.Error(), fmt.Sprintf(messageFormatRegistryReturnedInvalidCacheVersion, current))
+	testutils.AssertFalse(t, deleted)
 }
 
 func TestDeleteIfUnchanged_VersionNamesMismatch_ReturnError(t *testing.T) {
@@ -413,12 +376,9 @@ func TestDeleteIfUnchanged_VersionNamesMismatch_ReturnError(t *testing.T) {
 
 	deleted, err := cleaner.deleteIfUnchanged(context.Background(), version, now)
 
-	if err == nil || !strings.Contains(err.Error(), fmt.Sprintf(messageFormatRegistryReturnedVersionWithMismatchingName, version)) {
-		t.Fatalf("expected cache version name mismatch error, got %v", err)
-	}
-	if deleted {
-		t.Errorf("deleteIfUnchanged() = %t, want %t", deleted, false)
-	}
+	testutils.AssertError(t, err)
+	testutils.AssertContains(t, err.Error(), fmt.Sprintf(messageFormatRegistryReturnedVersionWithMismatchingName, version))
+	testutils.AssertFalse(t, deleted)
 }
 
 func TestDeleteIfUnchanged_VersionTagsMismatch_ReturnError(t *testing.T) {
@@ -437,12 +397,9 @@ func TestDeleteIfUnchanged_VersionTagsMismatch_ReturnError(t *testing.T) {
 
 	deleted, err := cleaner.deleteIfUnchanged(context.Background(), version, now)
 
-	if err == nil || !strings.Contains(err.Error(), fmt.Sprintf(messageFormatRegistryReturnedVersionWithMismatchingTag, version)) {
-		t.Fatalf("expected cache version tag mismatch error, got %v", err)
-	}
-	if deleted {
-		t.Errorf("deleteIfUnchanged() = %t, want %t", deleted, false)
-	}
+	testutils.AssertError(t, err)
+	testutils.AssertContains(t, err.Error(), fmt.Sprintf(messageFormatRegistryReturnedVersionWithMismatchingTag, version))
+	testutils.AssertFalse(t, deleted)
 }
 
 func TestDeleteIfUnchanged_RegistryReturnsVersionWithDifferentID_ReturnFalse(t *testing.T) {
@@ -461,12 +418,8 @@ func TestDeleteIfUnchanged_RegistryReturnsVersionWithDifferentID_ReturnFalse(t *
 
 	deleted, err := cleaner.deleteIfUnchanged(context.Background(), version, now)
 
-	if err != nil {
-		t.Fatalf("deleteIfUnchanged() returned unexpected error: %v", err)
-	}
-	if deleted {
-		t.Errorf("deleteIfUnchanged() = %t, want %t", deleted, false)
-	}
+	testutils.AssertNoError(t, err)
+	testutils.AssertFalse(t, deleted)
 }
 
 func TestDeleteIfUnchanged_RegistryReturnsVersionWithDifferentCreationDate_ReturnFalse(t *testing.T) {
@@ -485,12 +438,8 @@ func TestDeleteIfUnchanged_RegistryReturnsVersionWithDifferentCreationDate_Retur
 
 	deleted, err := cleaner.deleteIfUnchanged(context.Background(), version, now)
 
-	if err != nil {
-		t.Fatalf("deleteIfUnchanged() returned unexpected error: %v", err)
-	}
-	if deleted {
-		t.Errorf("deleteIfUnchanged() = %t, want %t", deleted, false)
-	}
+	testutils.AssertNoError(t, err)
+	testutils.AssertFalse(t, deleted)
 }
 
 func TestDeleteIfUnchanged_VersionHasNotExpired_ReturnFalse(t *testing.T) {
@@ -509,12 +458,8 @@ func TestDeleteIfUnchanged_VersionHasNotExpired_ReturnFalse(t *testing.T) {
 
 	deleted, err := cleaner.deleteIfUnchanged(context.Background(), version, now)
 
-	if err != nil {
-		t.Fatalf("deleteIfUnchanged() returned unexpected error: %v", err)
-	}
-	if deleted {
-		t.Errorf("deleteIfUnchanged() = %t, want %t", deleted, false)
-	}
+	testutils.AssertNoError(t, err)
+	testutils.AssertFalse(t, deleted)
 }
 
 func TestDeleteIfUnchanged_VersionHasExpired_ReturnTrue(t *testing.T) {
@@ -533,12 +478,8 @@ func TestDeleteIfUnchanged_VersionHasExpired_ReturnTrue(t *testing.T) {
 
 	deleted, err := cleaner.deleteIfUnchanged(context.Background(), version, now)
 
-	if err != nil {
-		t.Fatalf("deleteIfUnchanged() returned unexpected error: %v", err)
-	}
-	if !deleted {
-		t.Errorf("deleteIfUnchanged() = %t, want %t", deleted, true)
-	}
+	testutils.AssertNoError(t, err)
+	testutils.AssertTrue(t, deleted)
 }
 
 func TestDeleteIfUnchanged_VersionWasAlreadyDeleted_ReturnFalse(t *testing.T) {
@@ -561,12 +502,8 @@ func TestDeleteIfUnchanged_VersionWasAlreadyDeleted_ReturnFalse(t *testing.T) {
 
 	deleted, err := cleaner.deleteIfUnchanged(context.Background(), version, now)
 
-	if err != nil {
-		t.Fatalf("deleteIfUnchanged() returned unexpected error: %v", err)
-	}
-	if deleted {
-		t.Errorf("deleteIfUnchanged() = %t, want %t", deleted, false)
-	}
+	testutils.AssertNoError(t, err)
+	testutils.AssertFalse(t, deleted)
 }
 
 func TestDeleteIfUnchanged_VersionCouldNotBeDeleted_ReturnError(t *testing.T) {
@@ -589,10 +526,7 @@ func TestDeleteIfUnchanged_VersionCouldNotBeDeleted_ReturnError(t *testing.T) {
 
 	deleted, err := cleaner.deleteIfUnchanged(context.Background(), version, now)
 
-	if err == nil || !strings.Contains(err.Error(), fmt.Sprintf(messageFormatCouldNotDeleteVersion, version)) {
-		t.Fatalf("expected version delete error, got %v", err)
-	}
-	if deleted {
-		t.Errorf("deleteIfUnchanged() = %t, want %t", deleted, false)
-	}
+	testutils.AssertError(t, err)
+	testutils.AssertContains(t, err.Error(), fmt.Sprintf(messageFormatCouldNotDeleteVersion, version))
+	testutils.AssertFalse(t, deleted)
 }

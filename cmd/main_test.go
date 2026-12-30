@@ -14,7 +14,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nguiland/go-libs-commons/stringutils"
 	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/cleaner"
 	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/config"
 	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/forgejo"
@@ -61,13 +60,10 @@ func TestRun_ConfigSupplierReturnsError_ReturnError(t *testing.T) {
 		nil,
 	)
 
-	if _, _, got := run(configSupplier, cleanerSupplier); got != err {
-		t.Errorf("run() error = %v, want %v", got, err)
-	}
+	_, _, got := run(configSupplier, cleanerSupplier)
 
-	if calls != 0 {
-		t.Errorf("Clean() was called %d times, want 0", calls)
-	}
+	testutils.AssertEqual(t, got, err)
+	testutils.AssertEqual(t, calls, 0)
 }
 
 func TestRun_CleanerSupplierReturnsError_ReturnError(t *testing.T) {
@@ -88,9 +84,9 @@ func TestRun_CleanerSupplierReturnsError_ReturnError(t *testing.T) {
 		err,
 	)
 
-	if _, _, got := run(configSupplier, cleanerSupplier); got != err {
-		t.Errorf("run() error = %v, want %v", got, err)
-	}
+	_, _, got := run(configSupplier, cleanerSupplier)
+
+	testutils.AssertEqual(t, got, err)
 }
 
 func TestRun_ConfigurationIsValid_RunCleanup(t *testing.T) {
@@ -112,21 +108,10 @@ func TestRun_ConfigurationIsValid_RunCleanup(t *testing.T) {
 
 	scope, deleted, err := run(configSupplier, cleanerSupplier)
 
-	if scope != fakeCleanerScope {
-		t.Errorf("run() got scope %s, want %s", scope, fakeCleanerScope)
-	}
-
-	if deleted != 2 {
-		t.Errorf("run() got deleted %d, want %d", deleted, 2)
-	}
-
-	if err != nil {
-		t.Fatalf("run() returned unexpected error: %v", err)
-	}
-
-	if calls != 1 {
-		t.Errorf("Clean() was called %d times, want 1", calls)
-	}
+	testutils.AssertEqual(t, scope, fakeCleanerScope)
+	testutils.AssertEqual(t, deleted, 2)
+	testutils.AssertNoError(t, err)
+	testutils.AssertEqual(t, calls, 1)
 }
 
 func TestMain_ConfigurationIsValid_RunCleanup(t *testing.T) {
@@ -136,9 +121,10 @@ func TestMain_ConfigurationIsValid_RunCleanup(t *testing.T) {
 		requests.Add(1)
 
 		username, password, ok := r.BasicAuth()
-		if !ok || username != "bot" || password != "token" {
-			t.Error("missing Forgejo credentials")
-		}
+
+		testutils.AssertEqual(t, username, "bot")
+		testutils.AssertEqual(t, password, "token")
+		testutils.AssertTrue(t, ok)
 
 		fmt.Fprint(w, "[]")
 	}))
@@ -147,18 +133,10 @@ func TestMain_ConfigurationIsValid_RunCleanup(t *testing.T) {
 	setForgejoEnvironment(t, server.URL)
 
 	stdout, stderr, err := runMain(t)
-	if err != nil {
-		t.Fatalf("main() returned error: %v, stderr: %s", err, stderr)
-	}
 
-	if got := requests.Load(); got != 1 {
-		t.Fatalf("unexpected request count: got %d, want 1", got)
-	}
-
-	if stringutils.IsNotEmpty(stderr) {
-		t.Fatalf("main() stderr = %s, want empty", stderr)
-	}
-
+	testutils.AssertNoError(t, err)
+	testutils.AssertEqual(t, requests.Load(), 1)
+	testutils.AssertEmpty(t, stderr)
 	testutils.AssertJSON(
 		t,
 		stdout,
@@ -185,18 +163,12 @@ func TestMain_RegistryReturnsError_ExitWithError(t *testing.T) {
 	stdout, stderr, err := runMain(t)
 
 	exitErr, ok := err.(*exec.ExitError)
-	if !ok || exitErr.ExitCode() != 1 {
-		t.Fatalf("main() exit error = %v, want exit status 1", err)
-	}
 
-	if got := requests.Load(); got != 1 {
-		t.Fatalf("unexpected request count: got %d, want 1", got)
-	}
-
-	if stringutils.IsNotEmpty(stdout) {
-		t.Fatalf("main() stdout = %s, want empty", stdout)
-	}
-
+	testutils.AssertError(t, exitErr)
+	testutils.AssertEqual(t, exitErr.ExitCode(), 1)
+	testutils.AssertTrue(t, ok)
+	testutils.AssertEqual(t, requests.Load(), 1)
+	testutils.AssertEmpty(t, stdout)
 	testutils.AssertJSON(
 		t,
 		stderr,

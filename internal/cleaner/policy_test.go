@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/config"
+	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/testutils"
 )
 
 func TestIsCacheVersion_NameAndVersionVary_MatchOnlyReservedPattern(t *testing.T) {
@@ -30,9 +31,7 @@ func TestIsCacheVersion_NameAndVersionVary_MatchOnlyReservedPattern(t *testing.T
 	policy := NewPolicy(time.Hour)
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := policy.IsCacheVersion(tt.packageName, tt.version); got != tt.want {
-				t.Fatalf("IsCacheVersion(%s, %s) = %t, want %t", tt.packageName, tt.version, got, tt.want)
-			}
+			testutils.AssertEqual(t, policy.IsCacheVersion(tt.packageName, tt.version), tt.want)
 		})
 	}
 }
@@ -52,9 +51,7 @@ func TestIsExpired_CreationTimeIsGiven_ReturnExpirationStatus(t *testing.T) {
 		{"newer", cutoff.Add(time.Nanosecond), false},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := policy.IsExpired(tt.createdAt, now); got != tt.want {
-				t.Fatalf("IsExpired(%s, %s) = %t, want %t", tt.createdAt, now, got, tt.want)
-			}
+			testutils.AssertEqual(t, policy.IsExpired(tt.createdAt, now), tt.want)
 		})
 	}
 }
