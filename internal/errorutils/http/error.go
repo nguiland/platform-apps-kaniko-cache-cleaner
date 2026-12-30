@@ -10,6 +10,13 @@ type Error struct {
 	Message    string
 }
 
+func New(statusCode int, message string) *Error {
+	return &Error{
+		StatusCode: statusCode,
+		Message:    message,
+	}
+}
+
 func (e *Error) Error() string {
 	return fmt.Sprintf("HTTP %d: %s", e.StatusCode, e.Message)
 }
