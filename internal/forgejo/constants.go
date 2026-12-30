@@ -38,7 +38,7 @@ const (
 	messageFormatRegistryReturnedInvalidCacheVersion        = "registry returned an invalid cache version for %s"
 	messageFormatRegistryReturnedVersionWithMismatchingName = "registry returned a cache version with a mismatching name for %s"
 	messageFormatRegistryReturnedVersionWithMismatchingTag  = "registry returned a cache version with a mismatching tag for %s"
-	messageFormatRegistryReturnedInvalidHeaderValue         = "registry returned an invalid value for %s: %s"
+	messageFormatRegistryReturnedInvalidHeaderValue         = "registry returned an invalid value for the %s header: %s"
 	messageFormatRegistryReturnedNegativeHeaderValue        = "registry returned a negative value for %s: %d"
 
 	messageFormatRegistryPaginationNextPageLinkPointsToWrongPage = "registry pagination link points to page %d after page %d"

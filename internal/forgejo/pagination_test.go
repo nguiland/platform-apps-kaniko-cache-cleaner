@@ -37,7 +37,8 @@ func TestListAll_URLIsInvalid_ReturnError(t *testing.T) {
 }
 
 func TestListAll_NextLinkIsPresent_FetchAllPagesWithAuthentication(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	var server *httptest.Server
+	server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		username, password, ok := r.BasicAuth()
 
 		testutils.AssertEqual(t, username, fakeUsername)
@@ -46,7 +47,7 @@ func TestListAll_NextLinkIsPresent_FetchAllPagesWithAuthentication(t *testing.T)
 
 		switch r.URL.Query().Get(queryParameterPage) {
 		case "1":
-			w.Header().Set(headerNameLink, fakeNextLinkRelation(t, "2"))
+			w.Header().Set(headerNameLink, fakeNextLinkRelation(t, server.URL, "2"))
 			fmt.Fprint(w, `[{"name":"first"}]`)
 		case "2":
 			fmt.Fprint(w, `[{"name":"second"}]`)
@@ -65,8 +66,9 @@ func TestListAll_NextLinkIsPresent_FetchAllPagesWithAuthentication(t *testing.T)
 func TestListAll_NextLinkDoesNotAdvance_ReturnError(t *testing.T) {
 	const page = 1
 
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set(headerNameLink, fakeNextLinkRelation(t, strconv.Itoa(page)))
+	var server *httptest.Server
+	server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set(headerNameLink, fakeNextLinkRelation(t, server.URL, strconv.Itoa(page)))
 		fmt.Fprint(w, `[]`)
 	}))
 	defer server.Close()
@@ -79,8 +81,10 @@ func TestListAll_NextLinkDoesNotAdvance_ReturnError(t *testing.T) {
 
 func TestListAll_NextLinkHasInvalidPage_ReturnError(t *testing.T) {
 	page := "invalid"
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set(headerNameLink, fakeNextLinkRelation(t, page))
+
+	var server *httptest.Server
+	server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set(headerNameLink, fakeNextLinkRelation(t, server.URL, page))
 		fmt.Fprint(w, `[]`)
 	}))
 	defer server.Close()
@@ -91,7 +95,7 @@ func TestListAll_NextLinkHasInvalidPage_ReturnError(t *testing.T) {
 
 	errorMessage := err.Error()
 
-	testutils.AssertContains(t, errorMessage, fmt.Sprintf(messageFormatInvalidNextPageLinkPageNumber, fakePageURL(t, page)))
+	testutils.AssertContains(t, errorMessage, fmt.Sprintf(messageFormatInvalidNextPageLinkPageNumber, fakePageURL(t, server.URL, page)))
 	testutils.AssertContains(t, errorMessage, messageCouldNotReadRegistryPaginationLink)
 }
 
@@ -169,6 +173,86 @@ func TestListAll_RetrievedPackageVersionCountIsLessThanTotalCountButCurrentPageI
 	for _, packageVersion := range page3 {
 		t.Run(packageVersion.Version, func(t *testing.T) {
 			testutils.AssertFalse(t, slices.Contains(retrievedPackageVersions, packageVersion))
+		})
+	}
+}
+
+func TestPageNumberFromLink_LinkIsInvalid_ReturnError(t *testing.T) {
+	const invalidBaseURL = "http://[::1"
+
+	link := fakeNextLinkRelation(t, invalidBaseURL, "2")
+
+	got, err := pageNumberFromLink(link)
+
+	testutils.AssertError(t, err)
+	testutils.AssertContains(t, err.Error(), fmt.Sprintf(messageFormatRegistryReturnedInvalidHeaderValue, headerNameLink, link))
+	testutils.AssertEqual(t, got, 0)
+}
+
+func TestPageNumberFromLink_PageNumberIsInvalid_ReturnError(t *testing.T) {
+	const baseURL = "http://[::1]"
+
+	tests := []struct {
+		name  string
+		value string
+	}{
+		{
+			name:  "page number is not a number",
+			value: "x",
+		},
+		{
+			name:  "page number is negative",
+			value: "-1",
+		},
+		{
+			name:  "page number is zero",
+			value: "0",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			pageNumber := tt.value
+
+			link := fakeNextLinkRelation(t, baseURL, pageNumber)
+
+			got, err := pageNumberFromLink(link)
+
+			testutils.AssertError(t, err)
+			testutils.AssertContains(t, err.Error(), fmt.Sprintf(messageFormatInvalidNextPageLinkPageNumber, fakePageURL(t, baseURL, pageNumber)))
+			testutils.AssertEqual(t, got, 0)
+		})
+	}
+}
+
+func TestPageNumberFromLink_PageNumberIsValid_ReturnPageNumber(t *testing.T) {
+	const baseURL = "http://[::1]"
+
+	tests := []struct {
+		name  string
+		value string
+		want  int
+	}{
+		{
+			name:  "page number is 1",
+			value: "1",
+			want:  1,
+		},
+		{
+			name:  "page number is 5",
+			value: "5",
+			want:  5,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			link := fakeNextLinkRelation(t, baseURL, tt.value)
+
+			got, err := pageNumberFromLink(link)
+
+			testutils.AssertNoError(t, err)
+			testutils.AssertEqual(t, got, tt.want)
 		})
 	}
 }
@@ -296,15 +380,17 @@ func fakeListAll(t *testing.T, baseURL string) ([]packageVersion, error) {
 	return listAll[packageVersion](ctx, c, packagesPath)
 }
 
-func fakePageURL(t *testing.T, page string) string {
+func fakePageURL(t *testing.T, baseURL, page string) string {
 	t.Helper()
 
-	return fmt.Sprintf("%s?%s=%s", packagesPath(fakeOwner), queryParameterPage, page)
+	url := strings.TrimSuffix(baseURL, "/")
+	path := strings.TrimPrefix(packagesPath(fakeOwner), "/")
+	return fmt.Sprintf("%s/%s?%s=%s", url, path, queryParameterPage, page)
 }
 
-func fakeNextLinkRelation(t *testing.T, page string) string {
+func fakeNextLinkRelation(t *testing.T, baseURL, page string) string {
 	t.Helper()
 
-	url := fakePageURL(t, page)
+	url := fakePageURL(t, baseURL, page)
 	return fmt.Sprintf("<%s>; %s=%q", url, linkParameterRelation, linkRelationNext)
 }

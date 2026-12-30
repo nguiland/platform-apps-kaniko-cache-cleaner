@@ -95,7 +95,7 @@ func pageNumberFromLink(link string) (int, error) {
 	linkURL := strings.TrimSpace(strings.Trim(linkTarget, " <>"))
 	parsedURL, err := url.Parse(linkURL)
 	if err != nil {
-		return 0, err
+		return 0, errorutils.Wrap(fmt.Sprintf(messageFormatRegistryReturnedInvalidHeaderValue, headerNameLink, link), err)
 	}
 	page, err := strconv.Atoi(parsedURL.Query().Get(queryParameterPage))
 	if err != nil || page < 1 {
