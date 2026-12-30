@@ -44,7 +44,8 @@ func NewJSONEqualArgs[T comparable](key string, expected T) JSONAssertArgs {
 	return JSONAssertArgs{
 		key: key,
 		predicate: func(value any) bool {
-			return value == expected
+			got, ok := value.(T)
+			return ok && got == expected
 		},
 		failureMessageFunc: func(value any) string {
 			return fmt.Sprintf("got JSON[%s]=%v, want %v", key, value, expected)
