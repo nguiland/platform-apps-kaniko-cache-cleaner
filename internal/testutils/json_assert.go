@@ -6,6 +6,8 @@ import (
 	"strings"
 )
 
+// JSONAssertArgs specifies an assertion to perform on a JSON object.
+// Use the provided constructors to create valid assertion arguments.
 type JSONAssertArgs struct {
 	key                string
 	predicate          func(any) bool
