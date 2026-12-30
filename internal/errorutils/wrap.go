@@ -2,6 +2,6 @@ package errorutils
 
 import "fmt"
 
-func Wrap(format string, err error) error {
-	return fmt.Errorf(format+": %w", err)
+func Wrap(message string, err error) error {
+	return fmt.Errorf(message+": %w", err)
 }
