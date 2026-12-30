@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
-	"testing"
 )
 
 type JSONAssertArgs struct {
@@ -14,7 +13,7 @@ type JSONAssertArgs struct {
 }
 
 func AssertJSON(
-	t *testing.T,
+	t TestingT,
 	input string,
 	args ...JSONAssertArgs,
 ) {

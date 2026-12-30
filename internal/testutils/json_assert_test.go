@@ -1,25 +1,106 @@
 package testutils
 
-import (
-	"testing"
-)
+import "testing"
 
-func TestAssertJSON_InputIsValidAndPredicatesEvaluateToTrue_ReturnWithoutFailure(t *testing.T) {
+func TestAssertJSON_InputIsValidAndPredicatesEvaluateToTrue_Pass(t *testing.T) {
+	fakeT := &fakeTestingT{}
+
 	input := `{"level":"INFO","msg":"application started"}`
 
 	AssertJSON(
-		t,
+		fakeT,
 		input,
 		NewJSONEqualArgs("level", "INFO"),
 		NewJSONStringContainsArgs("msg", "started"),
 	)
+
+	if fakeT.failed {
+		t.Error("AssertJSON() failed, want no failure")
+	}
+}
+
+func TestAssertJSON_InputIsInvalid_Fail(t *testing.T) {
+	fakeT := &fakeTestingT{}
+
+	AssertJSON(fakeT, `{"level":`)
+
+	if !fakeT.failed {
+		t.Error("AssertJSON() did not fail, want failure")
+	}
+}
+
+func TestAssertJSON_ArgumentsAreEmpty_Pass(t *testing.T) {
+	fakeT := &fakeTestingT{}
+
+	AssertJSON(fakeT, `{"level":"INFO"}`)
+
+	if fakeT.failed {
+		t.Error("AssertJSON() failed, want no failure")
+	}
+}
+
+func TestAssertJSON_KeyDoesNotExist_Fail(t *testing.T) {
+	fakeT := &fakeTestingT{}
+
+	AssertJSON(
+		fakeT,
+		`{"level":"INFO"}`,
+		NewJSONEqualArgs("missing", "INFO"),
+	)
+
+	if !fakeT.failed {
+		t.Error("AssertJSON() did not fail, want failure")
+	}
+}
+
+func TestAssertJSON_PredicateEvaluatesToFalse_Fail(t *testing.T) {
+	fakeT := &fakeTestingT{}
+
+	AssertJSON(
+		fakeT,
+		`{"level":"ERROR"}`,
+		NewJSONEqualArgs("level", "INFO"),
+	)
+
+	if !fakeT.failed {
+		t.Error("AssertJSON() did not fail, want failure")
+	}
+}
+
+func TestAssertJSON_OnePredicateFails_EvaluateRemainingPredicates(t *testing.T) {
+	fakeT := &fakeTestingT{}
+	var secondPredicateEvaluated bool
+
+	AssertJSON(
+		fakeT,
+		`{"level":"ERROR","msg":"application started"}`,
+		NewJSONEqualArgs("level", "INFO"),
+		JSONAssertArgs{
+			key: "msg",
+			predicate: func(value any) bool {
+				secondPredicateEvaluated = true
+				return true
+			},
+			failureMessageFunc: func(any) string {
+				return "unexpected failure"
+			},
+		},
+	)
+
+	if !fakeT.failed {
+		t.Error("AssertJSON() did not fail, want failure")
+	}
+
+	if !secondPredicateEvaluated {
+		t.Error("AssertJSON() did not evaluate the remaining predicate")
+	}
 }
 
 func TestNewJSONEqualArgs_ValuesAreEqual_ReturnTrue(t *testing.T) {
 	args := NewJSONEqualArgs("level", "INFO")
 
 	if !args.predicate("INFO") {
-		t.Error("expected predicate to return true")
+		t.Error("predicate returned false, want true")
 	}
 }
 
@@ -27,7 +108,23 @@ func TestNewJSONEqualArgs_ValuesAreDifferent_ReturnFalse(t *testing.T) {
 	args := NewJSONEqualArgs("level", "INFO")
 
 	if args.predicate("ERROR") {
-		t.Error("expected predicate to return false")
+		t.Error("predicate returned true, want false")
+	}
+}
+
+func TestNewJSONEqualArgs_ValuesHaveDifferentTypes_ReturnFalse(t *testing.T) {
+	args := NewJSONEqualArgs("level", "INFO")
+
+	if args.predicate(123) {
+		t.Error("predicate returned true, want false")
+	}
+}
+
+func TestNewJSONEqualArgs_ValueIsUncomparable_ReturnFalse(t *testing.T) {
+	args := NewJSONEqualArgs("level", "INFO")
+
+	if args.predicate(map[string]any{"level": "INFO"}) {
+		t.Error("predicate returned true, want false")
 	}
 }
 
@@ -46,7 +143,7 @@ func TestNewJSONStringContainsArgs_StringContainsExpected_ReturnTrue(t *testing.
 	args := NewJSONStringContainsArgs("msg", "started")
 
 	if !args.predicate("application started") {
-		t.Error("expected predicate to return true")
+		t.Error("predicate returned false, want true")
 	}
 }
 
@@ -54,7 +151,7 @@ func TestNewJSONStringContainsArgs_StringDoesNotContainExpected_ReturnFalse(t *t
 	args := NewJSONStringContainsArgs("msg", "stopped")
 
 	if args.predicate("application started") {
-		t.Error("expected predicate to return false")
+		t.Error("predicate returned true, want false")
 	}
 }
 
@@ -62,7 +159,7 @@ func TestNewJSONStringContainsArgs_ValueIsNotString_ReturnFalse(t *testing.T) {
 	args := NewJSONStringContainsArgs("msg", "started")
 
 	if args.predicate(123) {
-		t.Error("expected predicate to return false")
+		t.Error("predicate returned true, want false")
 	}
 }
 
