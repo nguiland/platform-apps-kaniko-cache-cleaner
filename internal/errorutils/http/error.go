@@ -10,6 +10,8 @@ type Error struct {
 	Message    string
 }
 
+var _ error = (*Error)(nil)
+
 func New(statusCode int, message string) *Error {
 	return &Error{
 		StatusCode: statusCode,
