@@ -1,4 +1,4 @@
-package forgejo
+package urlutils
 
 import (
 	"testing"
@@ -9,7 +9,7 @@ import (
 func TestEscape_ValueContainsReservedCharacters_EscapeValue(t *testing.T) {
 	const value = "tenant name"
 
-	got := escape(value)
+	got := Escape(value)
 
 	want := "tenant%20name"
 

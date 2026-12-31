@@ -18,3 +18,7 @@ func AppendQueryParam(path, name, value string) (string, error) {
 	parsedPath.RawQuery = query.Encode()
 	return parsedPath.String(), nil
 }
+
+func Escape(value string) string {
+	return url.PathEscape(value)
+}

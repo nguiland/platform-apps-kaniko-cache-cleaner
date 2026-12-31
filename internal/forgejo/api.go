@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/config"
+	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/urlutils"
 )
 
 func resourcePath(path string) string {
@@ -12,7 +13,7 @@ func resourcePath(path string) string {
 }
 
 func packagesPath(owner string) string {
-	return resourcePath(pathSegmentPackages) + "/" + escape(owner)
+	return resourcePath(pathSegmentPackages) + "/" + urlutils.Escape(owner)
 }
 
 func containerPackagesPath(owner string) string {
@@ -35,7 +36,7 @@ func containerPackageVersionPath(owner string, version packageVersion) string {
 		"%s/%s/%s/%s",
 		packagesPath,
 		versionTypeContainer,
-		escape(version.Name),
-		escape(version.Version),
+		urlutils.Escape(version.Name),
+		urlutils.Escape(version.Version),
 	)
 }
