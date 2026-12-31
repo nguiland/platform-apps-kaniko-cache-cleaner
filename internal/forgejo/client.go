@@ -9,14 +9,36 @@ import (
 	"strings"
 
 	httperrors "github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/errorutils/http"
+	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/urlutils"
 )
 
-func (c *Cleaner) do(ctx context.Context, method, path string, result any) (http.Header, error) {
-	req, err := http.NewRequestWithContext(ctx, method, c.config.baseURL+path, nil)
+type client struct {
+	baseURL            string
+	credentials        credentials
+	http               *http.Client
+	queryParamAppender urlutils.QueryParamAppender
+}
+
+func newClient(
+	baseURL string,
+	credentials credentials,
+	http *http.Client,
+	queryParamAppender urlutils.QueryParamAppender,
+) *client {
+	return &client{
+		baseURL:            baseURL,
+		credentials:        credentials,
+		http:               http,
+		queryParamAppender: queryParamAppender,
+	}
+}
+
+func (c *client) do(ctx context.Context, method, path string, result any) (http.Header, error) {
+	req, err := http.NewRequestWithContext(ctx, method, c.baseURL+path, nil)
 	if err != nil {
 		return nil, fmt.Errorf("could not create registry request: %w", err)
 	}
-	req.SetBasicAuth(c.config.username, c.config.password)
+	req.SetBasicAuth(c.credentials.username, c.credentials.password)
 	req.Header.Set("Accept", "application/json")
 	resp, err := c.http.Do(req)
 	if err != nil {
@@ -38,12 +60,12 @@ func (c *Cleaner) do(ctx context.Context, method, path string, result any) (http
 	return resp.Header, nil
 }
 
-func (c *Cleaner) get(ctx context.Context, path string, result any) error {
+func (c *client) get(ctx context.Context, path string, result any) error {
 	_, err := c.do(ctx, http.MethodGet, path, result)
 	return err
 }
 
-func (c *Cleaner) delete(ctx context.Context, path string) error {
+func (c *client) delete(ctx context.Context, path string) error {
 	_, err := c.do(ctx, http.MethodDelete, path, nil)
 	return err
 }

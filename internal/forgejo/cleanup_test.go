@@ -63,6 +63,8 @@ func TestClean_RegistryReturnsError_ReturnError(t *testing.T) {
 }
 
 func TestClean_ExpiredAndUnexpiredVersionsExist_DeleteOnlyExpiredVersions(t *testing.T) {
+	var requests atomic.Int32
+
 	var retentionDays time.Duration = 7
 
 	now := time.Now().UTC()
@@ -86,18 +88,19 @@ func TestClean_ExpiredAndUnexpiredVersionsExist_DeleteOnlyExpiredVersions(t *tes
 
 	versionCount := len(page1) + len(page2)
 
-	pagesByNumber := map[string][]packageVersion{
-		"1": page1,
-		"2": page2,
+	pagesByNumber := map[int32][]packageVersion{
+		1: page1,
+		2: page2,
 	}
 
 	var deletedPaths []string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests.Add(1)
+
 		encoder := json.NewEncoder(w)
 		if r.URL.Path == packagesPath(fakeOwner) {
 			w.Header().Set(headerNameXTotalCount, strconv.Itoa(versionCount))
-			query := r.URL.Query()
-			err := encoder.Encode(pagesByNumber[query.Get(queryParameterPage)])
+			err := encoder.Encode(pagesByNumber[requests.Load()])
 
 			testutils.AssertNoError(t, err)
 

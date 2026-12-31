@@ -3,6 +3,7 @@ package forgejo
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -14,12 +15,11 @@ import (
 	"time"
 
 	"github.com/nguiland/go-libs-commons/stringutils"
-	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/cleaner"
 	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/config"
 	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/testutils"
 )
 
-func TestListAll_URLIsInvalid_ReturnError(t *testing.T) {
+func TestListAll_QueryParamAppenderReturnsError_ReturnError(t *testing.T) {
 	var requests atomic.Int32
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -28,8 +28,11 @@ func TestListAll_URLIsInvalid_ReturnError(t *testing.T) {
 	defer server.Close()
 
 	cleaner := newFakeCleaner(t, time.Hour, server.URL, fakeOwner)
+	cleaner.client.queryParamAppender = func(path, name, value string) (string, error) {
+		return stringutils.Empty, errors.New("unexpected error")
+	}
 
-	_, err := listAll[packageVersion](context.Background(), cleaner, "http://[::1")
+	_, err := cleaner.client.listAll[packageVersion](context.Background(), "http://[::1")
 
 	testutils.AssertError(t, err)
 	testutils.AssertContains(t, err.Error(), messageCouldNotBuildRegistryPaginationPath)
@@ -37,19 +40,22 @@ func TestListAll_URLIsInvalid_ReturnError(t *testing.T) {
 }
 
 func TestListAll_NextLinkIsPresent_FetchAllPagesWithAuthentication(t *testing.T) {
+	var requests atomic.Int32
+
 	var server *httptest.Server
 	server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests.Add(1)
+
 		username, password, ok := r.BasicAuth()
 
 		testutils.AssertEqual(t, username, fakeUsername)
 		testutils.AssertEqual(t, password, fakeToken)
 		testutils.AssertTrue(t, ok)
 
-		switch r.URL.Query().Get(queryParameterPage) {
-		case "1":
+		if requests.Load() == 1 {
 			w.Header().Set(headerNameLink, fakeNextLinkRelation(t, server.URL, "2"))
 			fmt.Fprint(w, `[{"name":"first"}]`)
-		case "2":
+		} else {
 			fmt.Fprint(w, `[{"name":"second"}]`)
 		}
 	}))
@@ -115,6 +121,8 @@ func TestListAll_TotalCountIsInvalid_ReturnError(t *testing.T) {
 }
 
 func TestListAll_RetrievedPackageVersionCountIsLessThanTotalCountButCurrentPageIsEmpty_ReturnError(t *testing.T) {
+	var requests atomic.Int32
+
 	cachePath := fmt.Sprintf("%s/%s", fakeOwner, config.CacheName)
 
 	now := time.Now().UTC()
@@ -129,10 +137,10 @@ func TestListAll_RetrievedPackageVersionCountIsLessThanTotalCountButCurrentPageI
 		newFakePackageVersion(4, cachePath, strings.Repeat("d", 64), now.Add(time.Hour)),
 	}
 
-	pagesByNumber := map[string][]packageVersion{
-		"1": page1,
-		"2": page2,
-		"3": page3,
+	pagesByNumber := map[int32][]packageVersion{
+		1: page1,
+		2: page2,
+		3: page3,
 	}
 
 	// This test relies on the number of items retrieved so far
@@ -144,9 +152,11 @@ func TestListAll_RetrievedPackageVersionCountIsLessThanTotalCountButCurrentPageI
 	var retrievedPackageVersions []packageVersion
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests.Add(1)
+
 		w.Header().Set(headerNameXTotalCount, strconv.Itoa(totalCount))
 
-		pageNumber := r.URL.Query().Get(queryParameterPage)
+		pageNumber := requests.Load()
 
 		page := pagesByNumber[pageNumber]
 		retrievedPackageVersions = append(retrievedPackageVersions, page...)
@@ -371,13 +381,11 @@ func fakeListAll(t *testing.T, baseURL string) ([]packageVersion, error) {
 
 	ctx := context.Background()
 
-	policy := cleaner.NewPolicy(time.Hour)
-	cfg := newFakeConfig(t, baseURL)
-	c := New(policy, cfg)
+	cleaner := newFakeCleaner(t, time.Hour, baseURL, fakeOwner)
 
 	packagesPath := containerPackagesPath(fakeOwner)
 
-	return listAll[packageVersion](ctx, c, packagesPath)
+	return cleaner.client.listAll[packageVersion](ctx, packagesPath)
 }
 
 func fakePageURL(t *testing.T, baseURL, page string) string {

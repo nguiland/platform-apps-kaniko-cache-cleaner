@@ -15,8 +15,7 @@ import (
 type Config struct {
 	baseURL        string
 	owner          string
-	username       string
-	password       string
+	credentials    credentials
 	requestTimeout time.Duration
 }
 
@@ -48,8 +47,7 @@ func NewConfig() (Config, error) {
 	return Config{
 		baseURL:        baseURL,
 		owner:          owner,
-		username:       username,
-		password:       password,
+		credentials:    newCredentials(username, password),
 		requestTimeout: timeout,
 	}, nil
 }

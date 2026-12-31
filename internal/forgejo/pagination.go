@@ -13,11 +13,11 @@ import (
 	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/errorutils"
 )
 
-func listAll[T any](ctx context.Context, c *Cleaner, path string) ([]T, error) {
+func (c *client) listAll[T any](ctx context.Context, path string) ([]T, error) {
 	var allItems []T
 	page := 1
 	for {
-		pagePath, err := pathForPage(path, page)
+		pagePath, err := c.queryParamAppender(path, queryParameterPage, strconv.Itoa(page))
 		if err != nil {
 			return nil, errorutils.Wrap(messageCouldNotBuildRegistryPaginationPath, err)
 		}
@@ -52,17 +52,6 @@ func listAll[T any](ctx context.Context, c *Cleaner, path string) ([]T, error) {
 		}
 		page++
 	}
-}
-
-func pathForPage(path string, page int) (string, error) {
-	parsedPath, err := url.Parse(path)
-	if err != nil {
-		return "", err
-	}
-	query := parsedPath.Query()
-	query.Set(queryParameterPage, strconv.Itoa(page))
-	parsedPath.RawQuery = query.Encode()
-	return parsedPath.String(), nil
 }
 
 func nextPageNumber(linkHeader string) (int, bool, error) {

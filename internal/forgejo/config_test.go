@@ -27,8 +27,7 @@ func TestNewConfig_EnvironmentVariablesAreValid_ReturnConfig(t *testing.T) {
 	want := Config{
 		baseURL:        "https://forgejo.example/",
 		owner:          "platform",
-		username:       "cleaner",
-		password:       "  secret  ",
+		credentials:    newCredentials("cleaner", "  secret  "),
 		requestTimeout: time.Duration(seconds) * time.Second,
 	}
 

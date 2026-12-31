@@ -18,8 +18,7 @@ func newFakeConfig(t *testing.T, baseURL string) Config {
 
 	return Config{
 		baseURL:        baseURL,
-		username:       fakeUsername,
-		password:       fakeToken,
+		credentials:    newCredentials(fakeUsername, fakeToken),
 		owner:          fakeOwner,
 		requestTimeout: time.Hour,
 	}
@@ -36,7 +35,7 @@ func newFakeCleaner(
 	policy := cleaner.NewPolicy(retention)
 	cfg := newFakeConfig(t, baseURL)
 	cfg.owner = owner
-	return New(policy, cfg)
+	return New(policy, cfg, fakeAppendQueryParam)
 }
 
 func newFakePackageVersion(
@@ -52,4 +51,8 @@ func newFakePackageVersion(
 		Version:   tag,
 		CreatedAt: created,
 	}
+}
+
+func fakeAppendQueryParam(path, name, value string) (string, error) {
+	return path, nil
 }
