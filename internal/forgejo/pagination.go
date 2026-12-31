@@ -17,30 +17,22 @@ func (c *client) listAll[T any](ctx context.Context, path string) ([]T, error) {
 	var allItems []T
 	page := 1
 	for {
-		pagePath, err := c.queryParamAppender(path, queryParameterPage, strconv.Itoa(page))
-		if err != nil {
-			return nil, errorutils.Wrap(messageCouldNotBuildRegistryPaginationPath, err)
-		}
-		var items []T
-		headers, err := c.do(ctx, http.MethodGet, pagePath, &items)
+		items, header, err := c.pageContent[T](ctx, path, page)
 		if err != nil {
 			return nil, err
 		}
 		allItems = append(allItems, items...)
 
-		nextPage, hasNextPage, err := nextPageNumber(headers.Get(headerNameLink))
+		nextPage, hasNextPage, err := validateNextPage(header, page)
 		if err != nil {
-			return nil, errorutils.Wrap(messageCouldNotReadRegistryPaginationLink, err)
+			return nil, err
 		}
 		if hasNextPage {
-			if nextPage <= page {
-				return nil, fmt.Errorf(messageFormatRegistryPaginationNextPageLinkPointsToWrongPage, nextPage, page)
-			}
 			page = nextPage
 			continue
 		}
 
-		total, err := parseTotalCount(headers)
+		total, err := parseTotalCount(header)
 		if err != nil {
 			return nil, err
 		}
@@ -52,6 +44,33 @@ func (c *client) listAll[T any](ctx context.Context, path string) ([]T, error) {
 		}
 		page++
 	}
+}
+
+func (c *client) pageContent[T any](ctx context.Context, path string, page int) ([]T, http.Header, error) {
+	pagePath, err := c.queryParamAppender(path, queryParameterPage, strconv.Itoa(page))
+	if err != nil {
+		return nil, nil, errorutils.Wrap(messageCouldNotBuildRegistryPaginationPath, err)
+	}
+	var items []T
+	header, err := c.do(ctx, http.MethodGet, pagePath, &items)
+	if err != nil {
+		return nil, nil, err
+	}
+	return items, header, nil
+}
+
+func validateNextPage(header http.Header, currentPage int) (int, bool, error) {
+	nextPage, hasNextPage, err := nextPageNumber(header.Get(headerNameLink))
+	if err != nil {
+		return 0, false, errorutils.Wrap(messageCouldNotReadRegistryPaginationLink, err)
+	}
+	if !hasNextPage {
+		return 0, false, nil
+	}
+	if nextPage <= currentPage {
+		return 0, false, fmt.Errorf(messageFormatRegistryPaginationNextPageLinkPointsToWrongPage, nextPage, currentPage)
+	}
+	return nextPage, true, nil
 }
 
 func nextPageNumber(linkHeader string) (int, bool, error) {
