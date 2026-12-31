@@ -2,7 +2,6 @@ package forgejo
 
 import (
 	"fmt"
-	"net/url"
 	"strconv"
 	"testing"
 	"time"
@@ -94,116 +93,6 @@ func TestNewConfig_EnvironmentVariableIsInvalid_ReturnError(t *testing.T) {
 
 			testutils.AssertError(t, err)
 			testutils.AssertContains(t, err.Error(), tt.wantError)
-		})
-	}
-}
-
-func TestIsValidBaseURL_URLIsNil_ReturnFalse(t *testing.T) {
-	testutils.AssertFalse(t, isValidBaseURL(nil))
-}
-
-func TestIsValidBaseURL_URLIsValid_ReturnTrue(t *testing.T) {
-	tests := []struct {
-		name  string
-		value string
-	}{
-		{
-			name:  "HTTP",
-			value: "http://forgejo.example",
-		},
-		{
-			name:  "HTTPS",
-			value: "https://forgejo.example",
-		},
-		{
-			name:  "root path",
-			value: "https://forgejo.example/",
-		},
-		{
-			name:  "minimum port",
-			value: "https://forgejo.example:1",
-		},
-		{
-			name:  "maximum port",
-			value: "https://forgejo.example:65535",
-		},
-		{
-			name:  "IPv6 hostname",
-			value: "https://[::1]:8080",
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			parsed, err := url.Parse(tt.value)
-
-			testutils.AssertNoError(t, err)
-			testutils.AssertTrue(t, isValidBaseURL(parsed))
-		})
-	}
-}
-
-func TestIsValidBaseURL_URLIsInvalid_ReturnFalse(t *testing.T) {
-	tests := []struct {
-		name  string
-		value string
-	}{
-		{
-			name:  "hostname is empty",
-			value: "https://:8080",
-		},
-		{
-			name:  "scheme is unsupported",
-			value: "ftp://forgejo.example",
-		},
-		{
-			name:  "scheme is missing",
-			value: "//forgejo.example",
-		},
-		{
-			name:  "credentials are present",
-			value: "https://user:password@forgejo.example",
-		},
-		{
-			name:  "path is not root",
-			value: "https://forgejo.example/api",
-		},
-		{
-			name:  "query is present",
-			value: "https://forgejo.example?owner=platform",
-		},
-		{
-			name:  "empty query delimiter is present",
-			value: "https://forgejo.example?",
-		},
-		{
-			name:  "fragment is present",
-			value: "https://forgejo.example#section",
-		},
-		{
-			name:  "fragment contains whitespace",
-			value: "https://forgejo.example# ",
-		},
-		{
-			name:  "port is zero",
-			value: "https://forgejo.example:0",
-		},
-		{
-			name:  "port exceeds maximum",
-			value: "https://forgejo.example:65536",
-		},
-		{
-			name:  "port is empty",
-			value: "https://forgejo.example:",
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			parsed, err := url.Parse(tt.value)
-
-			testutils.AssertNoError(t, err)
-			testutils.AssertFalse(t, isValidBaseURL(parsed))
 		})
 	}
 }

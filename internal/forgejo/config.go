@@ -4,12 +4,12 @@ import (
 	"fmt"
 	"net/url"
 	"os"
-	"strconv"
 	"strings"
 	"time"
 
 	"github.com/nguiland/go-libs-commons/strconvutils"
 	"github.com/nguiland/go-libs-commons/stringutils"
+	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/urlutils"
 )
 
 type Config struct {
@@ -29,7 +29,7 @@ func NewConfig() (Config, error) {
 		return Config{}, fmt.Errorf("%s is required", EnvVarURL)
 	}
 	parsed, err := url.Parse(baseURL)
-	if err != nil || !isValidBaseURL(parsed) {
+	if err != nil || !urlutils.IsValidBaseURL(parsed) {
 		return Config{}, fmt.Errorf("%s must be an HTTP(S) origin without credentials", EnvVarURL)
 	}
 	owner := strings.TrimSpace(os.Getenv(EnvVarOwner))
@@ -50,31 +50,6 @@ func NewConfig() (Config, error) {
 		credentials:    newCredentials(username, password),
 		requestTimeout: timeout,
 	}, nil
-}
-
-func isValidBaseURL(baseURL *url.URL) bool {
-	if baseURL == nil {
-		return false
-	}
-
-	if strings.HasSuffix(baseURL.Host, ":") {
-		return false
-	}
-
-	if port := baseURL.Port(); port != "" {
-		portNumber, err := strconv.ParseUint(port, 10, 16)
-		if err != nil || portNumber == 0 {
-			return false
-		}
-	}
-
-	return stringutils.IsNotEmpty(baseURL.Hostname()) &&
-		(baseURL.Scheme == "http" || baseURL.Scheme == "https") &&
-		baseURL.User == nil &&
-		(stringutils.IsEmpty(baseURL.Path) || baseURL.Path == "/") &&
-		stringutils.IsEmpty(baseURL.RawQuery) &&
-		!baseURL.ForceQuery &&
-		stringutils.IsEmpty(baseURL.Fragment)
 }
 
 func requestTimeout() (time.Duration, error) {
