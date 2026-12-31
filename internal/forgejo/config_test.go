@@ -245,8 +245,8 @@ func setValidEnvironment(t *testing.T) {
 	t.Helper()
 
 	t.Setenv(EnvVarURL, "https://forgejo.example")
-	t.Setenv(EnvVarOwner, "platform")
-	t.Setenv(EnvVarUsername, "cleaner")
-	t.Setenv(EnvVarPassword, "secret")
+	t.Setenv(EnvVarOwner, fakeOwner)
+	t.Setenv(EnvVarUsername, fakeUsername)
+	t.Setenv(EnvVarPassword, fakeToken)
 	t.Setenv(EnvVarRequestTimeoutSeconds, "5")
 }
