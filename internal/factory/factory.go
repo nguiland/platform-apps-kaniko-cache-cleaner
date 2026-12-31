@@ -7,7 +7,7 @@ import (
 	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/cleaner"
 	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/config"
 	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/forgejo"
-	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/urlutils"
+	queryutils "github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/urlutils/query"
 )
 
 func New(cfg config.Config) (cleaner.Cleaner, error) {
@@ -18,7 +18,7 @@ func New(cfg config.Config) (cleaner.Cleaner, error) {
 		if err != nil {
 			return nil, err
 		}
-		return forgejo.New(policy, cfg, urlutils.AppendQueryParam), nil
+		return forgejo.New(policy, cfg, queryutils.AppendParam), nil
 	default:
 		return nil, fmt.Errorf(messageFormatUnsupportedRegistry, cfg.RegistryBackend)
 	}

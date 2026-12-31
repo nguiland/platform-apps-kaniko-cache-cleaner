@@ -9,21 +9,21 @@ import (
 	"strings"
 
 	httperrors "github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/errorutils/http"
-	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/urlutils"
+	queryutils "github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/urlutils/query"
 )
 
 type client struct {
 	baseURL            string
 	credentials        credentials
 	http               *http.Client
-	queryParamAppender urlutils.QueryParamAppender
+	queryParamAppender queryutils.ParamAppender
 }
 
 func newClient(
 	baseURL string,
 	credentials credentials,
 	http *http.Client,
-	queryParamAppender urlutils.QueryParamAppender,
+	queryParamAppender queryutils.ParamAppender,
 ) *client {
 	return &client{
 		baseURL:            baseURL,

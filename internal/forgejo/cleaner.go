@@ -4,7 +4,7 @@ import (
 	"net/http"
 
 	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/cleaner"
-	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/urlutils"
+	queryutils "github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/urlutils/query"
 )
 
 type Cleaner struct {
@@ -18,7 +18,7 @@ var _ cleaner.Cleaner = (*Cleaner)(nil)
 func New(
 	policy cleaner.Policy,
 	cfg Config,
-	queryParamAppender urlutils.QueryParamAppender,
+	queryParamAppender queryutils.ParamAppender,
 ) *Cleaner {
 	return &Cleaner{
 		config: cfg,
