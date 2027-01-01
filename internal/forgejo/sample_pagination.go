@@ -7,10 +7,11 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/request"
 	queryutils "github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/urlutils/query"
 )
 
-type samplePaginationArgs[T pageRequestContext[T]] struct {
+type samplePaginationArgs[T request.PageContext[T]] struct {
 	totalCount           *int
 	queryParamAppender   queryutils.ParamAppender
 	do                   paginationDoFunc[T]
@@ -18,7 +19,7 @@ type samplePaginationArgs[T pageRequestContext[T]] struct {
 	omitNextLink         bool
 }
 
-func newSamplePagination[T pageRequestContext[T]](t *testing.T, args ...samplePaginationArgs[T]) pagination[T] {
+func newSamplePagination[T request.PageContext[T]](t *testing.T, args ...samplePaginationArgs[T]) pagination[T] {
 	t.Helper()
 
 	if len(args) > 1 {
@@ -43,13 +44,13 @@ func newSamplePagination[T pageRequestContext[T]](t *testing.T, args ...samplePa
 				header = newFakeHeader(count)
 			}
 
-			items := paginationCtx.result().(*[]packageVersion)
+			items := paginationCtx.Result().(*[]packageVersion)
 
-			switch paginationCtx.page() {
+			switch paginationCtx.Page() {
 			case 1:
 				if !paginationArgs.omitNextLink {
 					header[headerNameLink] = []string{
-						fakeNextLinkHeaderValue(t, "http://localhost", strconv.Itoa(paginationCtx.page()+1)),
+						fakeNextLinkHeaderValue(t, "http://localhost", strconv.Itoa(paginationCtx.Page()+1)),
 					}
 				}
 				*items = []packageVersion{{Name: "first"}}

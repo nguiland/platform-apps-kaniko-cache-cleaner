@@ -10,17 +10,18 @@ import (
 
 	"github.com/nguiland/go-libs-commons/stringutils"
 	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/errorutils"
+	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/request"
 	queryutils "github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/urlutils/query"
 )
 
-type pagination[T pageRequestContext[T]] struct {
+type pagination[T request.PageContext[T]] struct {
 	queryParamAppender queryutils.ParamAppender
 	do                 paginationDoFunc[T]
 }
 
-type paginationDoFunc[T pageRequestContext[T]] func(T) (http.Header, error)
+type paginationDoFunc[T request.PageContext[T]] func(T) (http.Header, error)
 
-func newPagination[T pageRequestContext[T]](
+func newPagination[T request.PageContext[T]](
 	queryParamAppender queryutils.ParamAppender,
 	do paginationDoFunc[T],
 ) *pagination[T] {
@@ -34,7 +35,7 @@ func (p *pagination[T]) list[U any](requestContext T) ([]U, error) {
 	var allItems []U
 	page := 1
 	for {
-		requestContext.withPage(page)
+		requestContext.WithPage(page)
 		items, header, err := p.pageContent[U](requestContext)
 		if err != nil {
 			return nil, err
@@ -65,12 +66,12 @@ func (p *pagination[T]) list[U any](requestContext T) ([]U, error) {
 }
 
 func (p *pagination[T]) pageContent[U any](paginationCtx T) ([]U, http.Header, error) {
-	path, err := p.queryParamAppender(paginationCtx.path(), queryParameterPage, strconv.Itoa(paginationCtx.page()))
+	path, err := p.queryParamAppender(paginationCtx.Path(), queryParameterPage, strconv.Itoa(paginationCtx.Page()))
 	if err != nil {
 		return nil, nil, errorutils.Wrap(messageCouldNotBuildRegistryPaginationPath, err)
 	}
 	var items []U
-	paginationCtx.withPath(path).withMethod(http.MethodGet).withResult(&items)
+	paginationCtx.WithPath(path).WithMethod(http.MethodGet).WithResult(&items)
 	header, err := p.do(paginationCtx)
 	if err != nil {
 		return nil, nil, err

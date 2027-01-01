@@ -10,6 +10,7 @@ import (
 	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/cleaner"
 	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/errorutils"
 	httperrors "github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/errorutils/http"
+	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/request"
 	queryutils "github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/urlutils/query"
 )
 
@@ -45,8 +46,8 @@ func (c *Cleaner) Clean(ctx context.Context, now time.Time) (int, error) {
 		return 0, fmt.Errorf(messagePackageOwnerMustNotBeEmpty)
 	}
 	path := containerPackagesPath(owner)
-	pageReq := (&pageRequest{}).withCtx(ctx).withPath(path)
-	versions, err := c.client.list[*pageRequest, packageVersion](pageReq)
+	pageReq := (&request.Page{}).WithCtx(ctx).WithPath(path)
+	versions, err := c.client.list[*request.Page, packageVersion](pageReq)
 	if err != nil {
 		return 0, errorutils.Wrap(fmt.Sprintf(messageFormatCouldNotListOwnerPackages, owner), err)
 	}
@@ -87,7 +88,7 @@ func (c *Cleaner) cleanVersion(ctx context.Context, version packageVersion, now 
 func (c *Cleaner) deleteIfUnchanged(ctx context.Context, version packageVersion, now time.Time) (bool, error) {
 	versionPath := containerPackageVersionPath(c.config.owner, version)
 	var current packageVersion
-	pageRequest := (&pageRequest{}).withCtx(ctx).withPath(versionPath).withResult(&current)
+	pageRequest := (&request.Page{}).WithCtx(ctx).WithPath(versionPath).WithResult(&current)
 	if err := c.client.get(pageRequest); err != nil {
 		if httperrors.IsStatus(err, 404) {
 			return false, nil
