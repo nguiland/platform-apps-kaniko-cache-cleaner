@@ -46,11 +46,12 @@ func newSamplePagination[T request.PageContext[T]](t *testing.T, args ...sampleP
 
 			items := pageContext.Result().(*[]packageVersion)
 
-			switch pageContext.Page() {
+			page := pageContext.Page()
+			switch page {
 			case 1:
 				if !paginationArgs.omitNextLink {
 					header[headerNameLink] = []string{
-						fakeNextLinkHeaderValue(t, "http://localhost", strconv.Itoa(pageContext.Page()+1)),
+						fakeNextLinkHeaderValue(t, "http://localhost", strconv.Itoa(page+1)),
 					}
 				}
 				*items = []packageVersion{{Name: "first"}}
