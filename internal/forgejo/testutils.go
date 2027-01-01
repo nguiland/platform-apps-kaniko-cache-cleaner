@@ -1,6 +1,8 @@
 package forgejo
 
 import (
+	"net/http"
+	"strconv"
 	"testing"
 	"time"
 
@@ -55,4 +57,13 @@ func newFakePackageVersion(
 
 func fakeAppendQueryParam(path, name, value string) (string, error) {
 	return path, nil
+}
+
+func newFakeHeader(totalCount int) http.Header {
+	header := http.Header{
+		headerNameXTotalCount: {
+			strconv.Itoa(totalCount),
+		},
+	}
+	return header
 }

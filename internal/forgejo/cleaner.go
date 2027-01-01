@@ -45,7 +45,8 @@ func (c *Cleaner) Clean(ctx context.Context, now time.Time) (int, error) {
 		return 0, fmt.Errorf(messagePackageOwnerMustNotBeEmpty)
 	}
 	path := containerPackagesPath(owner)
-	versions, err := c.client.listAll[packageVersion](ctx, path)
+	pageReq := (&pageRequest{}).withCtx(ctx).withPath(path)
+	versions, err := c.client.list[*pageRequest, packageVersion](pageReq)
 	if err != nil {
 		return 0, errorutils.Wrap(fmt.Sprintf(messageFormatCouldNotListOwnerPackages, owner), err)
 	}
@@ -86,7 +87,8 @@ func (c *Cleaner) cleanVersion(ctx context.Context, version packageVersion, now 
 func (c *Cleaner) deleteIfUnchanged(ctx context.Context, version packageVersion, now time.Time) (bool, error) {
 	versionPath := containerPackageVersionPath(c.config.owner, version)
 	var current packageVersion
-	if err := c.client.get(ctx, versionPath, &current); err != nil {
+	pageRequest := (&pageRequest{}).withCtx(ctx).withPath(versionPath).withResult(&current)
+	if err := c.client.get(pageRequest); err != nil {
 		if httperrors.IsStatus(err, 404) {
 			return false, nil
 		}
@@ -110,7 +112,7 @@ func (c *Cleaner) deleteIfUnchanged(ctx context.Context, version packageVersion,
 	if current.ID != version.ID || !current.CreatedAt.Equal(version.CreatedAt) || !c.policy.IsExpired(current.CreatedAt, now) {
 		return false, nil
 	}
-	if err := c.client.delete(ctx, versionPath); err != nil {
+	if err := c.client.delete(pageRequest); err != nil {
 		if httperrors.IsStatus(err, 404) {
 			return false, nil
 		}

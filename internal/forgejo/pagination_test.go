@@ -1,67 +1,42 @@
 package forgejo
 
 import (
-	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"net/http/httptest"
 	"slices"
 	"strconv"
 	"strings"
-	"sync/atomic"
 	"testing"
-	"time"
 
 	"github.com/nguiland/go-libs-commons/stringutils"
-	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/config"
 	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/testutils"
 )
 
-func TestListAll_QueryParamAppenderReturnsError_ReturnError(t *testing.T) {
-	var requests atomic.Int32
+func TestList_PageContentReturnsError_ReturnError(t *testing.T) {
+	const errorMessage = "internal server error"
 
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		requests.Add(1)
-	}))
-	defer server.Close()
+	args := samplePaginationArgs[*pageRequest]{do: func(*pageRequest) (http.Header, error) {
+		return nil, errors.New(errorMessage)
+	}}
 
-	cleaner := newFakeCleaner(t, time.Hour, server.URL, fakeOwner)
-	cleaner.client.queryParamAppender = func(path, name, value string) (string, error) {
-		return stringutils.Empty, errors.New("unexpected error")
-	}
+	pagination := newSamplePagination(t, args)
 
-	_, err := cleaner.client.listAll[packageVersion](context.Background(), "http://[::1")
+	items, err := pagination.list[packageVersion](&pageRequest{})
 
 	testutils.AssertError(t, err)
-	testutils.AssertContains(t, err.Error(), messageCouldNotBuildRegistryPaginationPath)
-	testutils.AssertEqual(t, requests.Load(), 0)
+	testutils.AssertContains(t, err.Error(), errorMessage)
+	testutils.AssertNil(t, items)
 }
 
-func TestListAll_NextLinkIsPresent_FetchAllPagesWithAuthentication(t *testing.T) {
-	var requests atomic.Int32
+func TestList_TotalCountHeaderIsMissingButNextLinkIsValid_ReturnItems(t *testing.T) {
+	args := samplePaginationArgs[*pageRequest]{
+		omitTotalCountHeader: true,
+	}
 
-	var server *httptest.Server
-	server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		requests.Add(1)
+	pagination := newSamplePagination(t, args)
 
-		username, password, ok := r.BasicAuth()
-
-		testutils.AssertEqual(t, username, fakeUsername)
-		testutils.AssertEqual(t, password, fakeToken)
-		testutils.AssertTrue(t, ok)
-
-		if requests.Load() == 1 {
-			w.Header().Set(headerNameLink, fakeNextLinkRelation(t, server.URL, "2"))
-			fmt.Fprint(w, `[{"name":"first"}]`)
-		} else {
-			fmt.Fprint(w, `[{"name":"second"}]`)
-		}
-	}))
-	defer server.Close()
-
-	items, err := fakeListAll(t, server.URL)
+	items, err := pagination.list[packageVersion](&pageRequest{})
 
 	testutils.AssertNoError(t, err)
 	testutils.AssertEqual(t, len(items), 2)
@@ -69,130 +44,364 @@ func TestListAll_NextLinkIsPresent_FetchAllPagesWithAuthentication(t *testing.T)
 	testutils.AssertEqual(t, items[1].Name, "second")
 }
 
-func TestListAll_NextLinkDoesNotAdvance_ReturnError(t *testing.T) {
+func TestList_PaginationHeadersAreMissing_ReturnItems(t *testing.T) {
+	args := samplePaginationArgs[*pageRequest]{
+		omitTotalCountHeader: true,
+		omitNextLink:         true,
+	}
+
+	pagination := newSamplePagination(t, args)
+
+	items, err := pagination.list[packageVersion](&pageRequest{})
+
+	testutils.AssertNoError(t, err)
+	testutils.AssertEqual(t, len(items), 1)
+	testutils.AssertEqual(t, items[0].Name, "first")
+}
+
+func TestList_ValidateNextPageReturnsError_ReturnError(t *testing.T) {
+	tests := []struct {
+		name        string
+		currentPage int
+		nextPage    int
+	}{
+		{
+			name:        "current page is equal to next page",
+			currentPage: 1,
+			nextPage:    1,
+		},
+		{
+			name:        "current page is greater than next page",
+			currentPage: 2,
+			nextPage:    1,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var nextPage int
+
+			args := samplePaginationArgs[*pageRequest]{
+				do: func(requestContext *pageRequest) (http.Header, error) {
+					currentPage := requestContext.page()
+					nextPage = currentPage + 1
+					if currentPage == tt.currentPage {
+						nextPage = tt.nextPage
+					}
+
+					header := http.Header{
+						headerNameLink: {
+							fakeNextLinkHeaderValue(t, "http://localhost", strconv.Itoa(nextPage)),
+						},
+					}
+					return header, nil
+				},
+			}
+
+			pagination := newSamplePagination(t, args)
+
+			items, err := pagination.list[packageVersion](&pageRequest{})
+
+			testutils.AssertError(t, err)
+			testutils.AssertEqual(t, err.Error(), fmt.Sprintf(messageFormatRegistryPaginationNextPageLinkPointsToWrongPage, nextPage, tt.currentPage))
+			testutils.AssertNil(t, items)
+		})
+	}
+}
+
+func TestList_ParseTotalCountReturnsError_ReturnError(t *testing.T) {
+	const totalCount = -2
+
+	args := samplePaginationArgs[*pageRequest]{
+		totalCount: new(totalCount),
+	}
+
+	pagination := newSamplePagination(t, args)
+
+	items, err := pagination.list[packageVersion](&pageRequest{})
+
+	testutils.AssertError(t, err)
+	testutils.AssertEqual(t, err.Error(), fmt.Sprintf(messageFormatRegistryReturnedNegativeHeaderValue, headerNameXTotalCount, totalCount))
+	testutils.AssertNil(t, items)
+}
+
+func TestList_ItemsExist_ReturnItems(t *testing.T) {
+	pagination := newSamplePagination[*pageRequest](t)
+
+	items, err := pagination.list[packageVersion](&pageRequest{})
+
+	testutils.AssertNoError(t, err)
+	testutils.AssertEqual(t, len(items), 2)
+	testutils.AssertEqual(t, items[0].Name, "first")
+	testutils.AssertEqual(t, items[1].Name, "second")
+}
+
+func TestList_CurrentPageIsEmptyBeforeTotalCountIsReached_ReturnError(t *testing.T) {
+	const (
+		totalCount = 3
+		emptyPage  = 3
+	)
+
+	args := samplePaginationArgs[*pageRequest]{
+		totalCount: new(totalCount),
+	}
+
+	pagination := newSamplePagination(t, args)
+
+	items, err := pagination.list[packageVersion](&pageRequest{})
+
+	testutils.AssertError(t, err)
+	testutils.AssertEqual(t, err.Error(), fmt.Sprintf(messageFormatRegistryReportedCacheVersionsButPageIsEmpty, totalCount, emptyPage))
+	testutils.AssertNil(t, items)
+}
+
+func TestPageContent_QueryParamAppenderReturnsError_ReturnError(t *testing.T) {
+	const errorMessage = "invalid URL format"
+
+	args := samplePaginationArgs[*pageRequest]{
+		queryParamAppender: func(path, name, value string) (string, error) {
+			return stringutils.Empty, errors.New(errorMessage)
+		},
+	}
+
+	pagination := newSamplePagination(t, args)
+
+	pageContext := newPageContext(1)
+
+	got, header, err := pagination.pageContent[packageVersion](pageContext)
+
+	testutils.AssertError(t, err)
+
+	gotErrorMessage := err.Error()
+	testutils.AssertContains(t, gotErrorMessage, messageCouldNotBuildRegistryPaginationPath)
+	testutils.AssertContains(t, gotErrorMessage, errorMessage)
+
+	testutils.AssertNil(t, header)
+	testutils.AssertNil(t, got)
+}
+
+func TestPageContent_DoFunctionReturnsError_ReturnError(t *testing.T) {
+	requestError := errors.New("internal server error")
+
+	args := samplePaginationArgs[*pageRequest]{
+		queryParamAppender: func(path, name, value string) (string, error) {
+			return path, nil
+		},
+		do: func(*pageRequest) (http.Header, error) {
+			return nil, requestError
+		},
+	}
+
+	pagination := newSamplePagination(t, args)
+
+	pageContext := newPageContext(1)
+
+	got, header, err := pagination.pageContent[packageVersion](pageContext)
+
+	testutils.AssertError(t, err)
+	testutils.AssertEqual(t, err, requestError)
+	testutils.AssertNil(t, header)
+	testutils.AssertNil(t, got)
+}
+
+func TestPageContent_DoFunctionReturnsItems_ReturnItems(t *testing.T) {
+	pagination := newSamplePagination[*pageRequest](t)
+
+	const (
+		currentPage       = 1
+		nextPage          = 2
+		expectedItemCount = 1
+	)
+
+	pageContext := newPageContext(currentPage)
+
+	got, header, err := pagination.pageContent[packageVersion](pageContext)
+
+	testutils.AssertNoError(t, err)
+	testutils.AssertEqual(t, len(got), expectedItemCount)
+	testutils.AssertEqual(t, got[0].Name, "first")
+
+	testutils.AssertNotNil(t, header)
+	testutils.AssertNotNil(t, header[headerNameLink])
+
+	nextPageHeaderValue := fakeNextLinkHeaderValue(t, "http://localhost", strconv.Itoa(nextPage))
+
+	testutils.AssertTrue(t, slices.Contains(header[headerNameLink], nextPageHeaderValue))
+}
+
+func TestValidateNextPage_NextPageNumberReturnsError_ReturnError(t *testing.T) {
+	const nextPage = -1
+
+	header := http.Header{
+		headerNameLink: {
+			fakeNextLinkHeaderValue(t, "http://localhost", strconv.Itoa(nextPage)),
+		},
+	}
+
+	pagination := newSamplePagination[*pageRequest](t)
+
+	got, ok, err := pagination.validateNextPage(header, 1)
+
+	testutils.AssertError(t, err)
+	testutils.AssertContains(t, err.Error(), messageCouldNotReadRegistryPaginationLink)
+	testutils.AssertFalse(t, ok)
+	testutils.AssertEqual(t, got, 0)
+}
+
+func TestValidateNextPage_LinkHeaderIsMissing_ReturnNoNextPage(t *testing.T) {
+	header := http.Header{}
+
+	pagination := newSamplePagination[*pageRequest](t)
+
+	got, ok, err := pagination.validateNextPage(header, 1)
+
+	testutils.AssertNoError(t, err)
+	testutils.AssertFalse(t, ok)
+	testutils.AssertEqual(t, got, 0)
+}
+
+func TestValidateNextPage_NextPageIsNotGreaterThanCurrentPage_ReturnError(t *testing.T) {
+	tests := []struct {
+		name        string
+		nextPage    int
+		currentPage int
+	}{
+		{
+			name:        "next page is equal to current page",
+			nextPage:    1,
+			currentPage: 1,
+		},
+		{
+			name:        "next page is less than current page",
+			nextPage:    1,
+			currentPage: 2,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			header := http.Header{
+				headerNameLink: {
+					fakeNextLinkHeaderValue(t, "http://localhost", strconv.Itoa(tt.nextPage)),
+				},
+			}
+
+			pagination := newSamplePagination[*pageRequest](t)
+
+			got, ok, err := pagination.validateNextPage(header, tt.currentPage)
+
+			testutils.AssertError(t, err)
+			testutils.AssertContains(t, err.Error(), fmt.Sprintf(messageFormatRegistryPaginationNextPageLinkPointsToWrongPage, tt.nextPage, tt.currentPage))
+			testutils.AssertFalse(t, ok)
+			testutils.AssertEqual(t, got, 0)
+		})
+	}
+}
+
+func TestValidateNextPage_NextPageIsGreaterThanCurrentPage_ReturnNextPage(t *testing.T) {
+	const (
+		nextPage    = 2
+		currentPage = 1
+	)
+
+	header := http.Header{
+		headerNameLink: {
+			fakeNextLinkHeaderValue(t, "http://localhost", strconv.Itoa(nextPage)),
+		},
+	}
+
+	pagination := newSamplePagination[*pageRequest](t)
+
+	got, ok, err := pagination.validateNextPage(header, currentPage)
+
+	testutils.AssertNoError(t, err)
+	testutils.AssertTrue(t, ok)
+	testutils.AssertEqual(t, got, nextPage)
+}
+
+func TestNextPageNumber_RelAttributeValueIsNextAndPageNumberIsValid_ReturnPageNumber(t *testing.T) {
 	const page = 1
 
-	var server *httptest.Server
-	server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set(headerNameLink, fakeNextLinkRelation(t, server.URL, strconv.Itoa(page)))
-		fmt.Fprint(w, `[]`)
-	}))
-	defer server.Close()
+	link := fakeNextLinkHeaderValue(t, "http://localhost", strconv.Itoa(page))
 
-	_, err := fakeListAll(t, server.URL)
+	pagination := newSamplePagination[*pageRequest](t)
 
-	testutils.AssertError(t, err)
-	testutils.AssertEqual(t, err.Error(), fmt.Sprintf(messageFormatRegistryPaginationNextPageLinkPointsToWrongPage, page, page))
+	got, ok, err := pagination.nextPageNumber(link)
+
+	testutils.AssertNoError(t, err)
+	testutils.AssertEqual(t, got, page)
+	testutils.AssertTrue(t, ok)
 }
 
-func TestListAll_NextLinkHasInvalidPage_ReturnError(t *testing.T) {
-	page := "invalid"
+func TestNextPageNumber_RelAttributeValueIsNextAndPageNumberIsNotValid_ReturnError(t *testing.T) {
+	const page = -1
 
-	var server *httptest.Server
-	server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set(headerNameLink, fakeNextLinkRelation(t, server.URL, page))
-		fmt.Fprint(w, `[]`)
-	}))
-	defer server.Close()
+	linkHeaderValue := fakeNextLinkHeaderValue(t, "http://localhost", strconv.Itoa(page))
 
-	_, err := fakeListAll(t, server.URL)
+	pagination := newSamplePagination[*pageRequest](t)
+
+	got, ok, err := pagination.nextPageNumber(linkHeaderValue)
 
 	testutils.AssertError(t, err)
-
-	errorMessage := err.Error()
-
-	testutils.AssertContains(t, errorMessage, fmt.Sprintf(messageFormatInvalidNextPageLinkPageNumber, fakePageURL(t, server.URL, page)))
-	testutils.AssertContains(t, errorMessage, messageCouldNotReadRegistryPaginationLink)
+	testutils.AssertEqual(t, got, 0)
+	testutils.AssertFalse(t, ok)
 }
 
-func TestListAll_TotalCountIsInvalid_ReturnError(t *testing.T) {
-	const totalCount = "x"
+func TestNextPageNumber_RelAttributeValueIsNotNext_ReturnNoNextPage(t *testing.T) {
+	linkHeaderValue := fakeCustomLinkHeaderValue(t, "http://localhost", "1", "stylesheet")
 
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set(headerNameXTotalCount, totalCount)
-		fmt.Fprint(w, `[]`)
-	}))
-	defer server.Close()
+	pagination := newSamplePagination[*pageRequest](t)
 
-	_, err := fakeListAll(t, server.URL)
+	got, ok, err := pagination.nextPageNumber(linkHeaderValue)
 
-	testutils.AssertError(t, err)
-	testutils.AssertContains(t, err.Error(), fmt.Sprintf(messageFormatRegistryReturnedInvalidHeaderValue, headerNameXTotalCount, totalCount))
+	testutils.AssertNoError(t, err)
+	testutils.AssertEqual(t, got, 0)
+	testutils.AssertFalse(t, ok)
 }
 
-func TestListAll_RetrievedPackageVersionCountIsLessThanTotalCountButCurrentPageIsEmpty_ReturnError(t *testing.T) {
-	var requests atomic.Int32
+func TestNextPageNumber_FirstRelationIsNotNextButLastIsNextWithValidPageNumber_ReturnPageNumber(t *testing.T) {
+	const page = 2
 
-	cachePath := fmt.Sprintf("%s/%s", fakeOwner, config.CacheName)
+	previousLink := fakeCustomLinkHeaderValue(t, "http://localhost", "1", "prev")
+	nextLink := fakeNextLinkHeaderValue(t, "http://localhost", strconv.Itoa(page))
+	linkHeaderValue := strings.Join([]string{previousLink, nextLink}, ", ")
 
-	now := time.Now().UTC()
+	pagination := newSamplePagination[*pageRequest](t)
 
-	page1 := []packageVersion{
-		newFakePackageVersion(1, cachePath, strings.Repeat("a", 64), now.Add(-4*time.Hour)),
-		newFakePackageVersion(2, cachePath, strings.Repeat("b", 64), now.Add(-3*time.Hour)),
-		newFakePackageVersion(3, cachePath, strings.Repeat("c", 64), now.Add(-2*time.Hour)),
-	}
-	page2 := []packageVersion{}
-	page3 := []packageVersion{
-		newFakePackageVersion(4, cachePath, strings.Repeat("d", 64), now.Add(time.Hour)),
-	}
+	got, ok, err := pagination.nextPageNumber(linkHeaderValue)
 
-	pagesByNumber := map[int32][]packageVersion{
-		1: page1,
-		2: page2,
-		3: page3,
-	}
+	testutils.AssertNoError(t, err)
+	testutils.AssertEqual(t, got, page)
+	testutils.AssertTrue(t, ok)
+}
 
-	// This test relies on the number of items retrieved so far
-	// being less than the total number of items reported by the
-	// server in the X-Total-Count header. So, add 1 to the total
-	// number of page items to ensure this condition is met.
-	totalCount := len(page1) + len(page2) + len(page3) + 1
+func TestLinkHasRelation_RelAttributeValueMatchesInput_ReturnTrue(t *testing.T) {
+	link := fakeNextLinkHeaderValue(t, "http://localhost", "1")
 
-	var retrievedPackageVersions []packageVersion
+	pagination := newSamplePagination[*pageRequest](t)
 
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		requests.Add(1)
+	got := pagination.linkHasRelation(link, linkRelationNext)
 
-		w.Header().Set(headerNameXTotalCount, strconv.Itoa(totalCount))
+	testutils.AssertTrue(t, got)
+}
 
-		pageNumber := requests.Load()
+func TestLinkHasRelation_RelAttributeValueDoesNotMatchInput_ReturnFalse(t *testing.T) {
+	link := fakeNextLinkHeaderValue(t, "http://localhost", "1")
 
-		page := pagesByNumber[pageNumber]
-		retrievedPackageVersions = append(retrievedPackageVersions, page...)
+	pagination := newSamplePagination[*pageRequest](t)
 
-		encoder := json.NewEncoder(w)
+	got := pagination.linkHasRelation(link, "stylesheet")
 
-		_ = encoder.Encode(page)
-	}))
-	defer server.Close()
-
-	_, err := fakeListAll(t, server.URL)
-
-	testutils.AssertError(t, err)
-	testutils.AssertEqual(t, err.Error(), fmt.Sprintf(messageFormatRegistryReportedCacheVersionsButPageIsEmpty, totalCount, 2))
-
-	testutils.AssertEqual(t, len(retrievedPackageVersions), len(page1))
-
-	for _, packageVersion := range page1 {
-		t.Run(packageVersion.Version, func(t *testing.T) {
-			testutils.AssertTrue(t, slices.Contains(retrievedPackageVersions, packageVersion))
-		})
-	}
-
-	for _, packageVersion := range page3 {
-		t.Run(packageVersion.Version, func(t *testing.T) {
-			testutils.AssertFalse(t, slices.Contains(retrievedPackageVersions, packageVersion))
-		})
-	}
+	testutils.AssertFalse(t, got)
 }
 
 func TestPageNumberFromLink_LinkIsInvalid_ReturnError(t *testing.T) {
 	const invalidBaseURL = "http://[::1"
 
-	link := fakeNextLinkRelation(t, invalidBaseURL, "2")
+	link := fakeNextLinkHeaderValue(t, invalidBaseURL, "2")
 
-	got, err := pageNumberFromLink(link)
+	pagination := newSamplePagination[*pageRequest](t)
+
+	got, err := pagination.pageNumberFromLink(link)
 
 	testutils.AssertError(t, err)
 	testutils.AssertContains(t, err.Error(), fmt.Sprintf(messageFormatRegistryReturnedInvalidHeaderValue, headerNameLink, link))
@@ -224,9 +433,11 @@ func TestPageNumberFromLink_PageNumberIsInvalid_ReturnError(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			pageNumber := tt.value
 
-			link := fakeNextLinkRelation(t, baseURL, pageNumber)
+			link := fakeNextLinkHeaderValue(t, baseURL, pageNumber)
 
-			got, err := pageNumberFromLink(link)
+			pagination := newSamplePagination[*pageRequest](t)
+
+			got, err := pagination.pageNumberFromLink(link)
 
 			testutils.AssertError(t, err)
 			testutils.AssertContains(t, err.Error(), fmt.Sprintf(messageFormatInvalidNextPageLinkPageNumber, fakePageURL(t, baseURL, pageNumber)))
@@ -257,9 +468,11 @@ func TestPageNumberFromLink_PageNumberIsValid_ReturnPageNumber(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			link := fakeNextLinkRelation(t, baseURL, tt.value)
+			link := fakeNextLinkHeaderValue(t, baseURL, tt.value)
 
-			got, err := pageNumberFromLink(link)
+			pagination := newSamplePagination[*pageRequest](t)
+
+			got, err := pagination.pageNumberFromLink(link)
 
 			testutils.AssertNoError(t, err)
 			testutils.AssertEqual(t, got, tt.want)
@@ -270,7 +483,9 @@ func TestPageNumberFromLink_PageNumberIsValid_ReturnPageNumber(t *testing.T) {
 func TestParseTotalCount_HeaderIsMissing_ReturnZero(t *testing.T) {
 	header := http.Header{}
 
-	got, err := parseTotalCount(header)
+	pagination := newSamplePagination[*pageRequest](t)
+
+	got, err := pagination.parseTotalCount(header)
 
 	testutils.AssertNoError(t, err)
 	testutils.AssertEqual(t, got, 0)
@@ -301,7 +516,9 @@ func TestParseTotalCount_HeaderValueIsBlank_ReturnZero(t *testing.T) {
 				headerNameXTotalCount: {tt.totalCount},
 			}
 
-			got, err := parseTotalCount(header)
+			pagination := newSamplePagination[*pageRequest](t)
+
+			got, err := pagination.parseTotalCount(header)
 
 			testutils.AssertNoError(t, err)
 			testutils.AssertEqual(t, got, 0)
@@ -316,7 +533,9 @@ func TestParseTotalCount_HeaderValueIsInvalid_ReturnError(t *testing.T) {
 		headerNameXTotalCount: {value},
 	}
 
-	got, err := parseTotalCount(header)
+	pagination := newSamplePagination[*pageRequest](t)
+
+	got, err := pagination.parseTotalCount(header)
 
 	testutils.AssertError(t, err)
 	testutils.AssertContains(t, err.Error(), fmt.Sprintf(messageFormatRegistryReturnedInvalidHeaderValue, headerNameXTotalCount, value))
@@ -332,7 +551,9 @@ func TestParseTotalCount_HeaderValueIsNegative_ReturnError(t *testing.T) {
 		headerNameXTotalCount: {value},
 	}
 
-	got, err := parseTotalCount(header)
+	pagination := newSamplePagination[*pageRequest](t)
+
+	got, err := pagination.parseTotalCount(header)
 
 	testutils.AssertError(t, err)
 	testutils.AssertContains(t, err.Error(), fmt.Sprintf(messageFormatRegistryReturnedNegativeHeaderValue, headerNameXTotalCount, totalCount))
@@ -368,37 +589,12 @@ func TestParseTotalCount_HeaderValueIsNonNegative_ReturnTotal(t *testing.T) {
 				headerNameXTotalCount: {tt.totalCount},
 			}
 
-			got, err := parseTotalCount(header)
+			pagination := newSamplePagination[*pageRequest](t)
+
+			got, err := pagination.parseTotalCount(header)
 
 			testutils.AssertNoError(t, err)
 			testutils.AssertEqual(t, got, tt.want)
 		})
 	}
-}
-
-func fakeListAll(t *testing.T, baseURL string) ([]packageVersion, error) {
-	t.Helper()
-
-	ctx := context.Background()
-
-	cleaner := newFakeCleaner(t, time.Hour, baseURL, fakeOwner)
-
-	packagesPath := containerPackagesPath(fakeOwner)
-
-	return cleaner.client.listAll[packageVersion](ctx, packagesPath)
-}
-
-func fakePageURL(t *testing.T, baseURL, page string) string {
-	t.Helper()
-
-	url := strings.TrimSuffix(baseURL, "/")
-	path := strings.TrimPrefix(packagesPath(fakeOwner), "/")
-	return fmt.Sprintf("%s/%s?%s=%s", url, path, queryParameterPage, page)
-}
-
-func fakeNextLinkRelation(t *testing.T, baseURL, page string) string {
-	t.Helper()
-
-	url := fakePageURL(t, baseURL, page)
-	return fmt.Sprintf("<%s>; %s=%q", url, linkParameterRelation, linkRelationNext)
 }
