@@ -78,7 +78,7 @@ func (c *client) delete[T request.Context[T]](requestContext T) error {
 	return err
 }
 
-func (c *client) list[T request.PageContext[T], U any](requestContext T) ([]U, error) {
-	requestContext.WithMethod(http.MethodGet)
-	return newPagination[T](c.queryParamAppender, c.do).list[U](requestContext)
+func (c *client) list[T request.PageContext[T], U any](pageContext T) ([]U, error) {
+	pageContext.WithMethod(http.MethodGet)
+	return newPagination[T](c.queryParamAppender, c.do).list[U](pageContext)
 }

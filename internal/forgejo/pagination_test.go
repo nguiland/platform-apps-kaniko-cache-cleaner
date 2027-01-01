@@ -83,8 +83,8 @@ func TestList_ValidateNextPageReturnsError_ReturnError(t *testing.T) {
 			var nextPage int
 
 			args := samplePaginationArgs[*request.Page]{
-				do: func(requestContext *request.Page) (http.Header, error) {
-					currentPage := requestContext.Page()
+				do: func(pageContext *request.Page) (http.Header, error) {
+					currentPage := pageContext.Page()
 					nextPage = currentPage + 1
 					if currentPage == tt.currentPage {
 						nextPage = tt.nextPage
@@ -167,9 +167,9 @@ func TestPageContent_QueryParamAppenderReturnsError_ReturnError(t *testing.T) {
 
 	pagination := newSamplePagination(t, args)
 
-	page := request.NewPage(1)
+	pageContext := request.NewPage(1)
 
-	got, header, err := pagination.pageContent[packageVersion](page)
+	got, header, err := pagination.pageContent[packageVersion](pageContext)
 
 	testutils.AssertError(t, err)
 
@@ -195,9 +195,9 @@ func TestPageContent_DoFunctionReturnsError_ReturnError(t *testing.T) {
 
 	pagination := newSamplePagination(t, args)
 
-	page := request.NewPage(1)
+	pageContext := request.NewPage(1)
 
-	got, header, err := pagination.pageContent[packageVersion](page)
+	got, header, err := pagination.pageContent[packageVersion](pageContext)
 
 	testutils.AssertError(t, err)
 	testutils.AssertEqual(t, err, requestError)
@@ -214,9 +214,9 @@ func TestPageContent_DoFunctionReturnsItems_ReturnItems(t *testing.T) {
 		expectedItemCount = 1
 	)
 
-	page := request.NewPage(currentPage)
+	pageContext := request.NewPage(currentPage)
 
-	got, header, err := pagination.pageContent[packageVersion](page)
+	got, header, err := pagination.pageContent[packageVersion](pageContext)
 
 	testutils.AssertNoError(t, err)
 	testutils.AssertEqual(t, len(got), expectedItemCount)

@@ -31,12 +31,12 @@ func newPagination[T request.PageContext[T]](
 	}
 }
 
-func (p *pagination[T]) list[U any](requestContext T) ([]U, error) {
+func (p *pagination[T]) list[U any](pageContext T) ([]U, error) {
 	var allItems []U
 	page := 1
 	for {
-		requestContext.WithPage(page)
-		items, header, err := p.pageContent[U](requestContext)
+		pageContext.WithPage(page)
+		items, header, err := p.pageContent[U](pageContext)
 		if err != nil {
 			return nil, err
 		}
@@ -65,14 +65,14 @@ func (p *pagination[T]) list[U any](requestContext T) ([]U, error) {
 	}
 }
 
-func (p *pagination[T]) pageContent[U any](paginationCtx T) ([]U, http.Header, error) {
-	path, err := p.queryParamAppender(paginationCtx.Path(), queryParameterPage, strconv.Itoa(paginationCtx.Page()))
+func (p *pagination[T]) pageContent[U any](pageContext T) ([]U, http.Header, error) {
+	path, err := p.queryParamAppender(pageContext.Path(), queryParameterPage, strconv.Itoa(pageContext.Page()))
 	if err != nil {
 		return nil, nil, errorutils.Wrap(messageCouldNotBuildRegistryPaginationPath, err)
 	}
 	var items []U
-	paginationCtx.WithPath(path).WithMethod(http.MethodGet).WithResult(&items)
-	header, err := p.do(paginationCtx)
+	pageContext.WithPath(path).WithMethod(http.MethodGet).WithResult(&items)
+	header, err := p.do(pageContext)
 	if err != nil {
 		return nil, nil, err
 	}

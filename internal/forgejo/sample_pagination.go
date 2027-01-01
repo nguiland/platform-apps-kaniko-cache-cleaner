@@ -33,7 +33,7 @@ func newSamplePagination[T request.PageContext[T]](t *testing.T, args ...sampleP
 
 	pagination := pagination[T]{
 		queryParamAppender: queryutils.AppendParam,
-		do: func(paginationCtx T) (http.Header, error) {
+		do: func(pageContext T) (http.Header, error) {
 			header := http.Header{}
 
 			if !paginationArgs.omitTotalCountHeader {
@@ -44,13 +44,13 @@ func newSamplePagination[T request.PageContext[T]](t *testing.T, args ...sampleP
 				header = newFakeHeader(count)
 			}
 
-			items := paginationCtx.Result().(*[]packageVersion)
+			items := pageContext.Result().(*[]packageVersion)
 
-			switch paginationCtx.Page() {
+			switch pageContext.Page() {
 			case 1:
 				if !paginationArgs.omitNextLink {
 					header[headerNameLink] = []string{
-						fakeNextLinkHeaderValue(t, "http://localhost", strconv.Itoa(paginationCtx.Page()+1)),
+						fakeNextLinkHeaderValue(t, "http://localhost", strconv.Itoa(pageContext.Page()+1)),
 					}
 				}
 				*items = []packageVersion{{Name: "first"}}
