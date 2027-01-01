@@ -146,11 +146,11 @@ func TestClean_ExpiredAndUnexpiredVersionsExist_DeleteOnlyExpiredVersions(t *tes
 		suffix string
 	}{
 		{
-			name:   "twoDaysBeforeCutoffTag",
+			name:   "version was created two days before cutoff",
 			suffix: "/" + twoDaysBeforeCutoffTag,
 		},
 		{
-			name:   "oneDayBeforeCutoffTag",
+			name:   "version was created one day before cutoff",
 			suffix: "/" + oneDayBeforeCutoffTag,
 		},
 	}
