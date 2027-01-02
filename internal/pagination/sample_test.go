@@ -23,22 +23,22 @@ const (
 	sampleTotalCountHeaderName = "X-Item-Count"
 )
 
-type samplePaginationArgs[T request.PageContext[T]] struct {
+type samplePaginationArgs struct {
 	totalCount           *int
 	queryParamAppender   queryutils.ParamAppender
-	do                   DoFunc[T]
+	do                   DoFunc[*request.Page]
 	omitTotalCountHeader bool
 	omitNextLink         bool
 }
 
-func newSamplePagination[T request.PageContext[T]](t *testing.T, args ...samplePaginationArgs[T]) Pagination[T] {
+func newSamplePagination(t *testing.T, args ...samplePaginationArgs) Pagination[*request.Page] {
 	t.Helper()
 
 	if len(args) > 1 {
 		t.Fatalf("newSamplePagination accepts at most one argument")
 	}
 
-	var paginationArgs samplePaginationArgs[T]
+	var paginationArgs samplePaginationArgs
 	if len(args) > 0 {
 		paginationArgs = args[0]
 	}
@@ -50,12 +50,12 @@ func newSamplePagination[T request.PageContext[T]](t *testing.T, args ...sampleP
 
 	do := paginationArgs.do
 	if do == nil {
-		do = func(pageContext T) (http.Header, error) {
+		do = func(pageContext *request.Page) (http.Header, error) {
 			return sampleDo(t, pageContext, paginationArgs)
 		}
 	}
 
-	return *NewBuilder[T]().
+	return *NewBuilder[*request.Page]().
 		WithQueryParamAppender(queryParamAppender).
 		WithDo(do).
 		WithPageQueryParameter(samplePageQueryParameter).
@@ -63,10 +63,10 @@ func newSamplePagination[T request.PageContext[T]](t *testing.T, args ...sampleP
 		Build()
 }
 
-func sampleDo[T request.PageContext[T]](
+func sampleDo(
 	t *testing.T,
-	pageContext T,
-	paginationArgs samplePaginationArgs[T],
+	pageContext *request.Page,
+	paginationArgs samplePaginationArgs,
 ) (http.Header, error) {
 	t.Helper()
 

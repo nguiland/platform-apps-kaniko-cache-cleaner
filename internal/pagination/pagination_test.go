@@ -17,7 +17,7 @@ import (
 func TestList_PageContentReturnsError_ReturnError(t *testing.T) {
 	const errorMessage = "internal server error"
 
-	args := samplePaginationArgs[*request.Page]{do: func(*request.Page) (http.Header, error) {
+	args := samplePaginationArgs{do: func(*request.Page) (http.Header, error) {
 		return nil, errors.New(errorMessage)
 	}}
 
@@ -31,7 +31,7 @@ func TestList_PageContentReturnsError_ReturnError(t *testing.T) {
 }
 
 func TestList_TotalCountHeaderIsMissingButNextLinkIsValid_ReturnItems(t *testing.T) {
-	args := samplePaginationArgs[*request.Page]{
+	args := samplePaginationArgs{
 		omitTotalCountHeader: true,
 	}
 
@@ -46,7 +46,7 @@ func TestList_TotalCountHeaderIsMissingButNextLinkIsValid_ReturnItems(t *testing
 }
 
 func TestList_PaginationHeadersAreMissing_ReturnItems(t *testing.T) {
-	args := samplePaginationArgs[*request.Page]{
+	args := samplePaginationArgs{
 		omitTotalCountHeader: true,
 		omitNextLink:         true,
 	}
@@ -82,7 +82,7 @@ func TestList_ValidateNextPageReturnsError_ReturnError(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			var nextPage int
 
-			args := samplePaginationArgs[*request.Page]{
+			args := samplePaginationArgs{
 				do: func(pageContext *request.Page) (http.Header, error) {
 					currentPage := pageContext.Page()
 					nextPage = currentPage + 1
@@ -113,7 +113,7 @@ func TestList_ValidateNextPageReturnsError_ReturnError(t *testing.T) {
 func TestList_ParseTotalCountReturnsError_ReturnError(t *testing.T) {
 	const totalCount = -2
 
-	args := samplePaginationArgs[*request.Page]{
+	args := samplePaginationArgs{
 		totalCount: new(totalCount),
 	}
 
@@ -127,7 +127,7 @@ func TestList_ParseTotalCountReturnsError_ReturnError(t *testing.T) {
 }
 
 func TestList_ItemsExist_ReturnItems(t *testing.T) {
-	pagination := newSamplePagination[*request.Page](t)
+	pagination := newSamplePagination(t)
 
 	items, err := pagination.List[sampleItem](&request.Page{})
 
@@ -143,7 +143,7 @@ func TestList_CurrentPageIsEmptyBeforeTotalCountIsReached_ReturnError(t *testing
 		emptyPage  = 3
 	)
 
-	args := samplePaginationArgs[*request.Page]{
+	args := samplePaginationArgs{
 		totalCount: new(totalCount),
 	}
 
@@ -159,7 +159,7 @@ func TestList_CurrentPageIsEmptyBeforeTotalCountIsReached_ReturnError(t *testing
 func TestPageContent_QueryParamAppenderReturnsError_ReturnError(t *testing.T) {
 	const errorMessage = "invalid URL format"
 
-	args := samplePaginationArgs[*request.Page]{
+	args := samplePaginationArgs{
 		queryParamAppender: func(path, name, value string) (string, error) {
 			return stringutils.Empty, errors.New(errorMessage)
 		},
@@ -184,7 +184,7 @@ func TestPageContent_QueryParamAppenderReturnsError_ReturnError(t *testing.T) {
 func TestPageContent_DoFunctionReturnsError_ReturnError(t *testing.T) {
 	requestError := errors.New("internal server error")
 
-	args := samplePaginationArgs[*request.Page]{
+	args := samplePaginationArgs{
 		queryParamAppender: func(path, name, value string) (string, error) {
 			return path, nil
 		},
@@ -206,7 +206,7 @@ func TestPageContent_DoFunctionReturnsError_ReturnError(t *testing.T) {
 }
 
 func TestPageContent_DoFunctionReturnsItems_ReturnItems(t *testing.T) {
-	pagination := newSamplePagination[*request.Page](t)
+	pagination := newSamplePagination(t)
 
 	const (
 		currentPage       = 1
@@ -239,7 +239,7 @@ func TestValidateNextPage_NextPageNumberReturnsError_ReturnError(t *testing.T) {
 		},
 	}
 
-	pagination := newSamplePagination[*request.Page](t)
+	pagination := newSamplePagination(t)
 
 	got, ok, err := pagination.validateNextPage(header, 1)
 
@@ -252,7 +252,7 @@ func TestValidateNextPage_NextPageNumberReturnsError_ReturnError(t *testing.T) {
 func TestValidateNextPage_LinkHeaderIsMissing_ReturnNoNextPage(t *testing.T) {
 	header := http.Header{}
 
-	pagination := newSamplePagination[*request.Page](t)
+	pagination := newSamplePagination(t)
 
 	got, ok, err := pagination.validateNextPage(header, 1)
 
@@ -286,7 +286,7 @@ func TestValidateNextPage_NextPageIsNotGreaterThanCurrentPage_ReturnError(t *tes
 				},
 			}
 
-			pagination := newSamplePagination[*request.Page](t)
+			pagination := newSamplePagination(t)
 
 			got, ok, err := pagination.validateNextPage(header, tt.currentPage)
 
@@ -310,7 +310,7 @@ func TestValidateNextPage_NextPageIsGreaterThanCurrentPage_ReturnNextPage(t *tes
 		},
 	}
 
-	pagination := newSamplePagination[*request.Page](t)
+	pagination := newSamplePagination(t)
 
 	got, ok, err := pagination.validateNextPage(header, currentPage)
 
@@ -324,7 +324,7 @@ func TestNextPageNumber_RelAttributeValueIsNextAndPageNumberIsValid_ReturnPageNu
 
 	link := fakeNextLinkHeaderValue(t, "http://localhost", strconv.Itoa(page))
 
-	pagination := newSamplePagination[*request.Page](t)
+	pagination := newSamplePagination(t)
 
 	got, ok, err := pagination.nextPageNumber(link)
 
@@ -338,7 +338,7 @@ func TestNextPageNumber_RelAttributeValueIsNextAndPageNumberIsNotValid_ReturnErr
 
 	linkHeaderValue := fakeNextLinkHeaderValue(t, "http://localhost", strconv.Itoa(page))
 
-	pagination := newSamplePagination[*request.Page](t)
+	pagination := newSamplePagination(t)
 
 	got, ok, err := pagination.nextPageNumber(linkHeaderValue)
 
@@ -350,7 +350,7 @@ func TestNextPageNumber_RelAttributeValueIsNextAndPageNumberIsNotValid_ReturnErr
 func TestNextPageNumber_RelAttributeValueIsNotNext_ReturnNoNextPage(t *testing.T) {
 	linkHeaderValue := fakeCustomLinkHeaderValue(t, "http://localhost", "1", "stylesheet")
 
-	pagination := newSamplePagination[*request.Page](t)
+	pagination := newSamplePagination(t)
 
 	got, ok, err := pagination.nextPageNumber(linkHeaderValue)
 
@@ -366,7 +366,7 @@ func TestNextPageNumber_FirstRelationIsNotNextButLastIsNextWithValidPageNumber_R
 	nextLink := fakeNextLinkHeaderValue(t, "http://localhost", strconv.Itoa(page))
 	linkHeaderValue := strings.Join([]string{previousLink, nextLink}, ", ")
 
-	pagination := newSamplePagination[*request.Page](t)
+	pagination := newSamplePagination(t)
 
 	got, ok, err := pagination.nextPageNumber(linkHeaderValue)
 
@@ -378,7 +378,7 @@ func TestNextPageNumber_FirstRelationIsNotNextButLastIsNextWithValidPageNumber_R
 func TestLinkHasRelation_RelAttributeValueMatchesInput_ReturnTrue(t *testing.T) {
 	link := fakeNextLinkHeaderValue(t, "http://localhost", "1")
 
-	pagination := newSamplePagination[*request.Page](t)
+	pagination := newSamplePagination(t)
 
 	got := pagination.linkHasRelation(link, linkRelationNext)
 
@@ -388,7 +388,7 @@ func TestLinkHasRelation_RelAttributeValueMatchesInput_ReturnTrue(t *testing.T) 
 func TestLinkHasRelation_RelAttributeValueDoesNotMatchInput_ReturnFalse(t *testing.T) {
 	link := fakeNextLinkHeaderValue(t, "http://localhost", "1")
 
-	pagination := newSamplePagination[*request.Page](t)
+	pagination := newSamplePagination(t)
 
 	got := pagination.linkHasRelation(link, "stylesheet")
 
@@ -400,7 +400,7 @@ func TestPageNumberFromLink_LinkIsInvalid_ReturnError(t *testing.T) {
 
 	link := fakeNextLinkHeaderValue(t, invalidBaseURL, "2")
 
-	pagination := newSamplePagination[*request.Page](t)
+	pagination := newSamplePagination(t)
 
 	got, err := pagination.pageNumberFromLink(link)
 
@@ -436,7 +436,7 @@ func TestPageNumberFromLink_PageNumberIsInvalid_ReturnError(t *testing.T) {
 
 			link := fakeNextLinkHeaderValue(t, baseURL, pageNumber)
 
-			pagination := newSamplePagination[*request.Page](t)
+			pagination := newSamplePagination(t)
 
 			got, err := pagination.pageNumberFromLink(link)
 
@@ -471,7 +471,7 @@ func TestPageNumberFromLink_PageNumberIsValid_ReturnPageNumber(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			link := fakeNextLinkHeaderValue(t, baseURL, tt.value)
 
-			pagination := newSamplePagination[*request.Page](t)
+			pagination := newSamplePagination(t)
 
 			got, err := pagination.pageNumberFromLink(link)
 
@@ -484,7 +484,7 @@ func TestPageNumberFromLink_PageNumberIsValid_ReturnPageNumber(t *testing.T) {
 func TestParseTotalCount_HeaderIsMissing_ReturnZero(t *testing.T) {
 	header := http.Header{}
 
-	pagination := newSamplePagination[*request.Page](t)
+	pagination := newSamplePagination(t)
 
 	got, err := pagination.parseTotalCount(header)
 
@@ -515,7 +515,7 @@ func TestParseTotalCount_HeaderValueIsBlank_ReturnZero(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			header := newFakeTotalCountHeader(tt.totalCount)
 
-			pagination := newSamplePagination[*request.Page](t)
+			pagination := newSamplePagination(t)
 
 			got, err := pagination.parseTotalCount(header)
 
@@ -530,7 +530,7 @@ func TestParseTotalCount_HeaderValueIsInvalid_ReturnError(t *testing.T) {
 
 	header := newFakeTotalCountHeader(value)
 
-	pagination := newSamplePagination[*request.Page](t)
+	pagination := newSamplePagination(t)
 
 	got, err := pagination.parseTotalCount(header)
 
@@ -544,7 +544,7 @@ func TestParseTotalCount_HeaderValueIsNegative_ReturnError(t *testing.T) {
 
 	header := newFakeTotalCountHeader(strconv.Itoa(totalCount))
 
-	pagination := newSamplePagination[*request.Page](t)
+	pagination := newSamplePagination(t)
 
 	got, err := pagination.parseTotalCount(header)
 
@@ -580,7 +580,7 @@ func TestParseTotalCount_HeaderValueIsNonNegative_ReturnTotal(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			header := newFakeTotalCountHeader(tt.totalCount)
 
-			pagination := newSamplePagination[*request.Page](t)
+			pagination := newSamplePagination(t)
 
 			got, err := pagination.parseTotalCount(header)
 
