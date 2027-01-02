@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	httperrors "github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/errorutils/http"
+	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/pagination"
 	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/request"
 	queryutils "github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/urlutils/query"
 )
@@ -80,5 +81,9 @@ func (c *client) delete[T request.Context[T]](requestContext T) error {
 
 func (c *client) list[T request.PageContext[T], U any](pageContext T) ([]U, error) {
 	pageContext.WithMethod(http.MethodGet)
-	return newPagination[T](c.queryParamAppender, c.do).list[U](pageContext)
+	return pagination.NewBuilder[T]().
+		WithQueryParamAppender(c.queryParamAppender).
+		WithDo(c.do).
+		Build().
+		List[U](pageContext)
 }

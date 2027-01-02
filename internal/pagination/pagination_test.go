@@ -1,4 +1,4 @@
-package forgejo
+package pagination
 
 import (
 	"errors"
@@ -23,7 +23,7 @@ func TestList_PageContentReturnsError_ReturnError(t *testing.T) {
 
 	pagination := newSamplePagination(t, args)
 
-	items, err := pagination.list[packageVersion](&request.Page{})
+	items, err := pagination.List[sampleItem](&request.Page{})
 
 	testutils.AssertError(t, err)
 	testutils.AssertContains(t, err.Error(), errorMessage)
@@ -37,12 +37,12 @@ func TestList_TotalCountHeaderIsMissingButNextLinkIsValid_ReturnItems(t *testing
 
 	pagination := newSamplePagination(t, args)
 
-	items, err := pagination.list[packageVersion](&request.Page{})
+	items, err := pagination.List[sampleItem](&request.Page{})
 
 	testutils.AssertNoError(t, err)
 	testutils.AssertEqual(t, len(items), 2)
-	testutils.AssertEqual(t, items[0].Name, "first")
-	testutils.AssertEqual(t, items[1].Name, "second")
+	testutils.AssertEqual(t, items[0], sampleItem1)
+	testutils.AssertEqual(t, items[1], sampleItem2)
 }
 
 func TestList_PaginationHeadersAreMissing_ReturnItems(t *testing.T) {
@@ -53,11 +53,11 @@ func TestList_PaginationHeadersAreMissing_ReturnItems(t *testing.T) {
 
 	pagination := newSamplePagination(t, args)
 
-	items, err := pagination.list[packageVersion](&request.Page{})
+	items, err := pagination.List[sampleItem](&request.Page{})
 
 	testutils.AssertNoError(t, err)
 	testutils.AssertEqual(t, len(items), 1)
-	testutils.AssertEqual(t, items[0].Name, "first")
+	testutils.AssertEqual(t, items[0], sampleItem1)
 }
 
 func TestList_ValidateNextPageReturnsError_ReturnError(t *testing.T) {
@@ -101,10 +101,10 @@ func TestList_ValidateNextPageReturnsError_ReturnError(t *testing.T) {
 
 			pagination := newSamplePagination(t, args)
 
-			items, err := pagination.list[packageVersion](&request.Page{})
+			items, err := pagination.List[sampleItem](&request.Page{})
 
 			testutils.AssertError(t, err)
-			testutils.AssertEqual(t, err.Error(), fmt.Sprintf(messageFormatRegistryPaginationNextPageLinkPointsToWrongPage, nextPage, tt.currentPage))
+			testutils.AssertEqual(t, err.Error(), fmt.Sprintf(messageFormatNextPageLinkPointsToWrongPage, nextPage, tt.currentPage))
 			testutils.AssertNil(t, items)
 		})
 	}
@@ -119,22 +119,22 @@ func TestList_ParseTotalCountReturnsError_ReturnError(t *testing.T) {
 
 	pagination := newSamplePagination(t, args)
 
-	items, err := pagination.list[packageVersion](&request.Page{})
+	items, err := pagination.List[sampleItem](&request.Page{})
 
 	testutils.AssertError(t, err)
-	testutils.AssertEqual(t, err.Error(), fmt.Sprintf(messageFormatRegistryReturnedNegativeHeaderValue, headerNameXTotalCount, totalCount))
+	testutils.AssertEqual(t, err.Error(), fmt.Sprintf(messageFormatNegativeHeaderValue, sampleTotalCountHeaderName, totalCount))
 	testutils.AssertNil(t, items)
 }
 
 func TestList_ItemsExist_ReturnItems(t *testing.T) {
 	pagination := newSamplePagination[*request.Page](t)
 
-	items, err := pagination.list[packageVersion](&request.Page{})
+	items, err := pagination.List[sampleItem](&request.Page{})
 
 	testutils.AssertNoError(t, err)
 	testutils.AssertEqual(t, len(items), 2)
-	testutils.AssertEqual(t, items[0].Name, "first")
-	testutils.AssertEqual(t, items[1].Name, "second")
+	testutils.AssertEqual(t, items[0], sampleItem1)
+	testutils.AssertEqual(t, items[1], sampleItem2)
 }
 
 func TestList_CurrentPageIsEmptyBeforeTotalCountIsReached_ReturnError(t *testing.T) {
@@ -149,10 +149,10 @@ func TestList_CurrentPageIsEmptyBeforeTotalCountIsReached_ReturnError(t *testing
 
 	pagination := newSamplePagination(t, args)
 
-	items, err := pagination.list[packageVersion](&request.Page{})
+	items, err := pagination.List[sampleItem](&request.Page{})
 
 	testutils.AssertError(t, err)
-	testutils.AssertEqual(t, err.Error(), fmt.Sprintf(messageFormatRegistryReportedCacheVersionsButPageIsEmpty, totalCount, emptyPage))
+	testutils.AssertEqual(t, err.Error(), fmt.Sprintf(messageFormatPageIsEmptyBeforeTotalCountIsReached, totalCount, emptyPage))
 	testutils.AssertNil(t, items)
 }
 
@@ -169,12 +169,12 @@ func TestPageContent_QueryParamAppenderReturnsError_ReturnError(t *testing.T) {
 
 	pageContext := request.NewPage(1)
 
-	got, header, err := pagination.pageContent[packageVersion](pageContext)
+	got, header, err := pagination.pageContent[sampleItem](pageContext)
 
 	testutils.AssertError(t, err)
 
 	gotErrorMessage := err.Error()
-	testutils.AssertContains(t, gotErrorMessage, messageCouldNotBuildRegistryPaginationPath)
+	testutils.AssertContains(t, gotErrorMessage, messageCouldNotBuildPaginationPath)
 	testutils.AssertContains(t, gotErrorMessage, errorMessage)
 
 	testutils.AssertNil(t, header)
@@ -197,7 +197,7 @@ func TestPageContent_DoFunctionReturnsError_ReturnError(t *testing.T) {
 
 	pageContext := request.NewPage(1)
 
-	got, header, err := pagination.pageContent[packageVersion](pageContext)
+	got, header, err := pagination.pageContent[sampleItem](pageContext)
 
 	testutils.AssertError(t, err)
 	testutils.AssertEqual(t, err, requestError)
@@ -216,11 +216,11 @@ func TestPageContent_DoFunctionReturnsItems_ReturnItems(t *testing.T) {
 
 	pageContext := request.NewPage(currentPage)
 
-	got, header, err := pagination.pageContent[packageVersion](pageContext)
+	got, header, err := pagination.pageContent[sampleItem](pageContext)
 
 	testutils.AssertNoError(t, err)
 	testutils.AssertEqual(t, len(got), expectedItemCount)
-	testutils.AssertEqual(t, got[0].Name, "first")
+	testutils.AssertEqual(t, got[0], sampleItem1)
 
 	testutils.AssertNotNil(t, header)
 	testutils.AssertNotNil(t, header[headerNameLink])
@@ -244,7 +244,7 @@ func TestValidateNextPage_NextPageNumberReturnsError_ReturnError(t *testing.T) {
 	got, ok, err := pagination.validateNextPage(header, 1)
 
 	testutils.AssertError(t, err)
-	testutils.AssertContains(t, err.Error(), messageCouldNotReadRegistryPaginationLink)
+	testutils.AssertContains(t, err.Error(), messageCouldNotReadPaginationLink)
 	testutils.AssertFalse(t, ok)
 	testutils.AssertEqual(t, got, 0)
 }
@@ -291,7 +291,7 @@ func TestValidateNextPage_NextPageIsNotGreaterThanCurrentPage_ReturnError(t *tes
 			got, ok, err := pagination.validateNextPage(header, tt.currentPage)
 
 			testutils.AssertError(t, err)
-			testutils.AssertContains(t, err.Error(), fmt.Sprintf(messageFormatRegistryPaginationNextPageLinkPointsToWrongPage, tt.nextPage, tt.currentPage))
+			testutils.AssertContains(t, err.Error(), fmt.Sprintf(messageFormatNextPageLinkPointsToWrongPage, tt.nextPage, tt.currentPage))
 			testutils.AssertFalse(t, ok)
 			testutils.AssertEqual(t, got, 0)
 		})
@@ -405,7 +405,7 @@ func TestPageNumberFromLink_LinkIsInvalid_ReturnError(t *testing.T) {
 	got, err := pagination.pageNumberFromLink(link)
 
 	testutils.AssertError(t, err)
-	testutils.AssertContains(t, err.Error(), fmt.Sprintf(messageFormatRegistryReturnedInvalidHeaderValue, headerNameLink, link))
+	testutils.AssertContains(t, err.Error(), fmt.Sprintf(messageFormatInvalidHeaderValue, headerNameLink, link))
 	testutils.AssertEqual(t, got, 0)
 }
 
@@ -441,7 +441,7 @@ func TestPageNumberFromLink_PageNumberIsInvalid_ReturnError(t *testing.T) {
 			got, err := pagination.pageNumberFromLink(link)
 
 			testutils.AssertError(t, err)
-			testutils.AssertContains(t, err.Error(), fmt.Sprintf(messageFormatInvalidNextPageLinkPageNumber, fakePageURL(t, baseURL, pageNumber)))
+			testutils.AssertContains(t, err.Error(), fmt.Sprintf(messageFormatInvalidPageNumberInNextLink, fakePageURL(t, baseURL, pageNumber)))
 			testutils.AssertEqual(t, got, 0)
 		})
 	}
@@ -513,9 +513,7 @@ func TestParseTotalCount_HeaderValueIsBlank_ReturnZero(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			header := http.Header{
-				headerNameXTotalCount: {tt.totalCount},
-			}
+			header := newFakeTotalCountHeader(tt.totalCount)
 
 			pagination := newSamplePagination[*request.Page](t)
 
@@ -530,34 +528,28 @@ func TestParseTotalCount_HeaderValueIsBlank_ReturnZero(t *testing.T) {
 func TestParseTotalCount_HeaderValueIsInvalid_ReturnError(t *testing.T) {
 	const value = "5x"
 
-	header := http.Header{
-		headerNameXTotalCount: {value},
-	}
+	header := newFakeTotalCountHeader(value)
 
 	pagination := newSamplePagination[*request.Page](t)
 
 	got, err := pagination.parseTotalCount(header)
 
 	testutils.AssertError(t, err)
-	testutils.AssertContains(t, err.Error(), fmt.Sprintf(messageFormatRegistryReturnedInvalidHeaderValue, headerNameXTotalCount, value))
+	testutils.AssertContains(t, err.Error(), fmt.Sprintf(messageFormatInvalidHeaderValue, sampleTotalCountHeaderName, value))
 	testutils.AssertEqual(t, got, 0)
 }
 
 func TestParseTotalCount_HeaderValueIsNegative_ReturnError(t *testing.T) {
 	const totalCount = -5
 
-	value := strconv.Itoa(totalCount)
-
-	header := http.Header{
-		headerNameXTotalCount: {value},
-	}
+	header := newFakeTotalCountHeader(strconv.Itoa(totalCount))
 
 	pagination := newSamplePagination[*request.Page](t)
 
 	got, err := pagination.parseTotalCount(header)
 
 	testutils.AssertError(t, err)
-	testutils.AssertContains(t, err.Error(), fmt.Sprintf(messageFormatRegistryReturnedNegativeHeaderValue, headerNameXTotalCount, totalCount))
+	testutils.AssertContains(t, err.Error(), fmt.Sprintf(messageFormatNegativeHeaderValue, sampleTotalCountHeaderName, totalCount))
 	testutils.AssertEqual(t, got, 0)
 }
 
@@ -568,17 +560,17 @@ func TestParseTotalCount_HeaderValueIsNonNegative_ReturnTotal(t *testing.T) {
 		want       int
 	}{
 		{
-			name:       "zero",
+			name:       "total count is zero",
 			totalCount: "0",
 			want:       0,
 		},
 		{
-			name:       "five",
+			name:       "total count is five",
 			totalCount: "5",
 			want:       5,
 		},
 		{
-			name:       "surrounding spaces",
+			name:       "total count is surrounded by spaces",
 			totalCount: " 5 ",
 			want:       5,
 		},
@@ -586,9 +578,7 @@ func TestParseTotalCount_HeaderValueIsNonNegative_ReturnTotal(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			header := http.Header{
-				headerNameXTotalCount: {tt.totalCount},
-			}
+			header := newFakeTotalCountHeader(tt.totalCount)
 
 			pagination := newSamplePagination[*request.Page](t)
 

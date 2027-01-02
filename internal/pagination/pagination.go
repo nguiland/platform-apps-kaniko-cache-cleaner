@@ -1,4 +1,4 @@
-package forgejo
+package pagination
 
 import (
 	"fmt"
@@ -14,24 +14,20 @@ import (
 	queryutils "github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/urlutils/query"
 )
 
-type pagination[T request.PageContext[T]] struct {
-	queryParamAppender queryutils.ParamAppender
-	do                 paginationDoFunc[T]
+type Pagination[T request.PageContext[T]] struct {
+	queryParamAppender   queryutils.ParamAppender
+	do                   DoFunc[T]
+	pageQueryParameter   string
+	totalCountHeaderName string
 }
 
-type paginationDoFunc[T request.PageContext[T]] func(T) (http.Header, error)
+type DoFunc[T request.PageContext[T]] func(T) (http.Header, error)
 
-func newPagination[T request.PageContext[T]](
-	queryParamAppender queryutils.ParamAppender,
-	do paginationDoFunc[T],
-) *pagination[T] {
-	return &pagination[T]{
-		queryParamAppender: queryParamAppender,
-		do:                 do,
-	}
+func NewBuilder[T request.PageContext[T]]() *builder[T] {
+	return &builder[T]{}
 }
 
-func (p *pagination[T]) list[U any](pageContext T) ([]U, error) {
+func (p *Pagination[T]) List[U any](pageContext T) ([]U, error) {
 	var allItems []U
 	page := 1
 	for {
@@ -59,16 +55,17 @@ func (p *pagination[T]) list[U any](pageContext T) ([]U, error) {
 			return allItems, nil
 		}
 		if len(items) == 0 {
-			return nil, fmt.Errorf(messageFormatRegistryReportedCacheVersionsButPageIsEmpty, total, page)
+			return nil, fmt.Errorf(messageFormatPageIsEmptyBeforeTotalCountIsReached, total, page)
 		}
 		page++
 	}
 }
 
-func (p *pagination[T]) pageContent[U any](pageContext T) ([]U, http.Header, error) {
-	path, err := p.queryParamAppender(pageContext.Path(), queryParameterPage, strconv.Itoa(pageContext.Page()))
+func (p *Pagination[T]) pageContent[U any](pageContext T) ([]U, http.Header, error) {
+	pageQueryParameter := stringutils.DefaultIfBlank(p.pageQueryParameter, DefaultPageQueryParameter)
+	path, err := p.queryParamAppender(pageContext.Path(), pageQueryParameter, strconv.Itoa(pageContext.Page()))
 	if err != nil {
-		return nil, nil, errorutils.Wrap(messageCouldNotBuildRegistryPaginationPath, err)
+		return nil, nil, errorutils.Wrap(messageCouldNotBuildPaginationPath, err)
 	}
 	var items []U
 	pageContext.WithPath(path).WithMethod(http.MethodGet).WithResult(&items)
@@ -79,21 +76,21 @@ func (p *pagination[T]) pageContent[U any](pageContext T) ([]U, http.Header, err
 	return items, header, nil
 }
 
-func (p *pagination[T]) validateNextPage(header http.Header, currentPage int) (int, bool, error) {
+func (p *Pagination[T]) validateNextPage(header http.Header, currentPage int) (int, bool, error) {
 	nextPage, hasNextPage, err := p.nextPageNumber(header.Get(headerNameLink))
 	if err != nil {
-		return 0, false, errorutils.Wrap(messageCouldNotReadRegistryPaginationLink, err)
+		return 0, false, errorutils.Wrap(messageCouldNotReadPaginationLink, err)
 	}
 	if !hasNextPage {
 		return 0, false, nil
 	}
 	if nextPage <= currentPage {
-		return 0, false, fmt.Errorf(messageFormatRegistryPaginationNextPageLinkPointsToWrongPage, nextPage, currentPage)
+		return 0, false, fmt.Errorf(messageFormatNextPageLinkPointsToWrongPage, nextPage, currentPage)
 	}
 	return nextPage, true, nil
 }
 
-func (p *pagination[T]) nextPageNumber(linkHeaderValue string) (int, bool, error) {
+func (p *Pagination[T]) nextPageNumber(linkHeaderValue string) (int, bool, error) {
 	for link := range strings.SplitSeq(linkHeaderValue, ",") {
 		if !p.linkHasRelation(link, linkRelationNext) {
 			continue
@@ -107,7 +104,7 @@ func (p *pagination[T]) nextPageNumber(linkHeaderValue string) (int, bool, error
 	return 0, false, nil
 }
 
-func (p *pagination[T]) linkHasRelation(link, relation string) bool {
+func (p *Pagination[T]) linkHasRelation(link, relation string) bool {
 	parts := strings.Split(link, ";")
 	for _, parameter := range parts[1:] {
 		name, value, ok := strings.Cut(strings.TrimSpace(parameter), "=")
@@ -118,31 +115,33 @@ func (p *pagination[T]) linkHasRelation(link, relation string) bool {
 	return false
 }
 
-func (p *pagination[T]) pageNumberFromLink(link string) (int, error) {
+func (p *Pagination[T]) pageNumberFromLink(link string) (int, error) {
 	linkTarget, _, _ := strings.Cut(link, ";")
 	linkURL := strings.TrimSpace(strings.Trim(linkTarget, " <>"))
 	parsedURL, err := url.Parse(linkURL)
 	if err != nil {
-		return 0, errorutils.Wrap(fmt.Sprintf(messageFormatRegistryReturnedInvalidHeaderValue, headerNameLink, link), err)
+		return 0, errorutils.Wrap(fmt.Sprintf(messageFormatInvalidHeaderValue, headerNameLink, link), err)
 	}
-	page, err := strconv.Atoi(parsedURL.Query().Get(queryParameterPage))
+	pageQueryParameter := stringutils.DefaultIfBlank(p.pageQueryParameter, DefaultPageQueryParameter)
+	page, err := strconv.Atoi(parsedURL.Query().Get(pageQueryParameter))
 	if err != nil || page < 1 {
-		return 0, fmt.Errorf(messageFormatInvalidNextPageLinkPageNumber, linkURL)
+		return 0, fmt.Errorf(messageFormatInvalidPageNumberInNextLink, linkURL)
 	}
 	return page, nil
 }
 
-func (p *pagination[T]) parseTotalCount(header http.Header) (int, error) {
-	value := strings.TrimSpace(header.Get(headerNameXTotalCount))
+func (p *Pagination[T]) parseTotalCount(header http.Header) (int, error) {
+	totalCountHeaderName := stringutils.DefaultIfBlank(p.totalCountHeaderName, DefaultTotalCountHeaderName)
+	value := strings.TrimSpace(header.Get(totalCountHeaderName))
 	if stringutils.IsEmpty(value) {
 		return 0, nil
 	}
 	total, err := strconv.Atoi(value)
 	if err != nil {
-		return 0, errorutils.Wrap(fmt.Sprintf(messageFormatRegistryReturnedInvalidHeaderValue, headerNameXTotalCount, value), err)
+		return 0, errorutils.Wrap(fmt.Sprintf(messageFormatInvalidHeaderValue, totalCountHeaderName, value), err)
 	}
 	if total < 0 {
-		return 0, fmt.Errorf(messageFormatRegistryReturnedNegativeHeaderValue, headerNameXTotalCount, total)
+		return 0, fmt.Errorf(messageFormatNegativeHeaderValue, totalCountHeaderName, total)
 	}
 	return total, nil
 }

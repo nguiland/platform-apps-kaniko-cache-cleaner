@@ -16,6 +16,7 @@ import (
 	"github.com/nguiland/go-libs-commons/stringutils"
 	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/cleaner"
 	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/config"
+	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/pagination"
 	"github.com/nguiland/platform-apps-kaniko-cache-cleaner/internal/testutils"
 )
 
@@ -114,7 +115,7 @@ func TestClean_ExpiredAndUnexpiredVersionsExist_DeleteOnlyExpiredVersions(t *tes
 
 		encoder := json.NewEncoder(w)
 		if r.URL.Path == packagesPath(fakeOwner) {
-			w.Header().Set(headerNameXTotalCount, strconv.Itoa(versionCount))
+			w.Header().Set(pagination.DefaultTotalCountHeaderName, strconv.Itoa(versionCount))
 			err := encoder.Encode(pagesByNumber[requests.Load()])
 
 			testutils.AssertNoError(t, err)
